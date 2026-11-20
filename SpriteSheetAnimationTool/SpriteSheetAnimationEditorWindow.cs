@@ -37,6 +37,8 @@ namespace Game.EditorTools.SpriteSheetAnimation
         private Vector2 origin, canvasSize, dragStart, startPan;
         private SpriteSheetSliceRect startRect, pendingRect;
         private int startAnchorX, startAnchorY, canvasControl;
+        [SerializeField] private float settingsPanelWidth = 270f;
+        private int settingsResizeControl;
         private DragAction dragAction;
         private int resizeHandle = -1;
         private enum DragAction { None, Pan, Move, Resize, Create, AnchorBoth, AnchorX, AnchorY }
@@ -56,6 +58,7 @@ namespace Game.EditorTools.SpriteSheetAnimation
             if (document == null || document.formatVersion != 2) document = new SpriteSheetAnimationDocument();
             bool upgradedOutputFolder = document.UpgradeLegacyOutputFolder();
             if (upgradedOutputFolder) dirty = true;
+            settingsPanelWidth = Mathf.Clamp(settingsPanelWidth, 220f, 520f);
             minSize = new Vector2(1050, 720);
             EditorApplication.update += UpdatePlayback;
             if (!string.IsNullOrWhiteSpace(document.sourceImagePath))
@@ -80,6 +83,7 @@ namespace Game.EditorTools.SpriteSheetAnimation
             DrawToolbar();
             EditorGUILayout.BeginHorizontal();
             DrawSettings();
+            DrawSettingsPanelSplitter();
             DrawSourceCanvas();
             DrawFramePanel();
             EditorGUILayout.EndHorizontal();
@@ -101,7 +105,7 @@ namespace Game.EditorTools.SpriteSheetAnimation
 
         private void DrawSettings()
         {
-            EditorGUILayout.BeginVertical(GUILayout.Width(270));
+            EditorGUILayout.BeginVertical(GUILayout.Width(settingsPanelWidth));
             leftScroll = EditorGUILayout.BeginScrollView(leftScroll);
             EditorGUILayout.LabelField("原图", EditorStyles.boldLabel);
             EditorGUILayout.LabelField(string.IsNullOrEmpty(document.sourceImagePath) ? "尚未选择" : document.sourceImagePath,
@@ -231,6 +235,44 @@ namespace Game.EditorTools.SpriteSheetAnimation
             if (GUILayout.Button("从动作清单生成角色预制体…")) SequenceFrameAnimationPrefabBuilder.CreatePrefabInteractive();
             EditorGUILayout.EndScrollView();
             EditorGUILayout.EndVertical();
+        }
+
+        private void DrawSettingsPanelSplitter()
+        {
+            Rect splitter = GUILayoutUtility.GetRect(6f, 6f, GUILayout.ExpandHeight(true));
+            Event e = Event.current;
+            settingsResizeControl = GUIUtility.GetControlID("SpriteSheetSettingsPanelSplitter".GetHashCode(), FocusType.Passive);
+            bool owns = GUIUtility.hotControl == settingsResizeControl;
+
+            if (e.type == EventType.Repaint)
+            {
+                Color color = owns || splitter.Contains(e.mousePosition)
+                    ? new Color(0.35f, 0.65f, 1f, 0.9f)
+                    : new Color(0.25f, 0.27f, 0.3f, 1f);
+                EditorGUI.DrawRect(new Rect(splitter.x + 1f, splitter.y, 4f, splitter.height), color);
+            }
+            EditorGUIUtility.AddCursorRect(splitter, MouseCursor.ResizeHorizontal);
+
+            if (e.type == EventType.MouseDown && e.button == 0 && splitter.Contains(e.mousePosition))
+            {
+                GUIUtility.hotControl = settingsResizeControl;
+                e.Use();
+                Repaint();
+                return;
+            }
+            if (e.type == EventType.MouseDrag && owns)
+            {
+                settingsPanelWidth = Mathf.Clamp(settingsPanelWidth + e.delta.x, 220f, 520f);
+                e.Use();
+                Repaint();
+                return;
+            }
+            if (e.type == EventType.MouseUp && owns)
+            {
+                GUIUtility.hotControl = 0;
+                e.Use();
+                Repaint();
+            }
         }
 
         private void DrawSourceCanvas()
@@ -602,6 +644,7 @@ namespace Game.EditorTools.SpriteSheetAnimation
         private void EndDrag()
         {
             if (canvasControl != 0 && GUIUtility.hotControl == canvasControl) GUIUtility.hotControl = 0;
+            if (settingsResizeControl != 0 && GUIUtility.hotControl == settingsResizeControl) GUIUtility.hotControl = 0;
             dragAction = DragAction.None;
         }
 
