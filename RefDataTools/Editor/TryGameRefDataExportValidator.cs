@@ -1340,7 +1340,7 @@ namespace TryGame.RefDataTools.Editor
             XDocument project = XDocument.Load(sourceProject, LoadOptions.PreserveWhitespace);
             string formalTables = TryGameRefDataPaths.ToFullPath(TryGameRefDataPaths.DefaultGeneratedTableAssetPath);
             string formalConfig = TryGameRefDataPaths.ToFullPath(TryGameRefDataPaths.DefaultGeneratedConfigAssetPath);
-            List<XElement> compileElements = project.Descendants("Compile").ToList();
+            List<XElement> compileElements = project.Descendants(project.Root.Name.Namespace + "Compile").ToList();
             HashSet<string> includedStagedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int i = compileElements.Count - 1; i >= 0; i--)
             {
@@ -1393,7 +1393,8 @@ namespace TryGame.RefDataTools.Editor
 
         private static void MakeProjectReferencesAbsolute(XDocument project)
         {
-            foreach (XElement hintPath in project.Descendants("HintPath"))
+            XNamespace ns = project.Root.Name.Namespace;
+            foreach (XElement hintPath in project.Descendants(ns + "HintPath"))
             {
                 hintPath.Value = ResolvePortableProjectPath(hintPath.Value);
             }
@@ -1407,7 +1408,7 @@ namespace TryGame.RefDataTools.Editor
             };
             for (int nameIndex = 0; nameIndex < includeElementNames.Length; nameIndex++)
             {
-                foreach (XElement element in project.Descendants(includeElementNames[nameIndex]))
+                foreach (XElement element in project.Descendants(ns + includeElementNames[nameIndex]))
                 {
                     XAttribute include = element.Attribute("Include");
                     if (include != null)
@@ -1460,10 +1461,12 @@ namespace TryGame.RefDataTools.Editor
             string stagedDirectory,
             HashSet<string> includedStagedFiles)
         {
-            XElement itemGroup = project.Descendants("ItemGroup").FirstOrDefault(group => group.Elements("Compile").Any());
+            XNamespace ns = project.Root.Name.Namespace;
+            XElement itemGroup = project.Descendants(ns + "ItemGroup")
+                .FirstOrDefault(group => group.Elements(ns + "Compile").Any());
             if (itemGroup == null)
             {
-                itemGroup = new XElement("ItemGroup");
+                itemGroup = new XElement(ns + "ItemGroup");
                 project.Root.Add(itemGroup);
             }
 
@@ -1474,7 +1477,7 @@ namespace TryGame.RefDataTools.Editor
                 string fullPath = Path.GetFullPath(files[i]);
                 if (includedStagedFiles.Add(fullPath))
                 {
-                    itemGroup.Add(new XElement("Compile", new XAttribute("Include", fullPath)));
+                    itemGroup.Add(new XElement(ns + "Compile", new XAttribute("Include", fullPath)));
                 }
             }
         }
@@ -1484,11 +1487,12 @@ namespace TryGame.RefDataTools.Editor
 
         private static void SetAllElementValues(XDocument document, string elementName, string value)
         {
-            List<XElement> elements = document.Descendants(elementName).ToList();
+            XNamespace ns = document.Root.Name.Namespace;
+            List<XElement> elements = document.Descendants(ns + elementName).ToList();
             if (elements.Count == 0)
             {
-                XElement propertyGroup = document.Descendants("PropertyGroup").First();
-                propertyGroup.Add(new XElement(elementName, value));
+                XElement propertyGroup = document.Descendants(ns + "PropertyGroup").First();
+                propertyGroup.Add(new XElement(ns + elementName, value));
                 return;
             }
 
