@@ -3,9 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Game.EditorTools
@@ -22,8 +20,7 @@ namespace Game.EditorTools
             "Assets/Resources/TryGameBuildRes/battle/preparation/battle_preparation_scene.prefab";
         private const string HomeMainPrefabPath =
             "Assets/Resources/TryGameBuildRes/gui/ui_game/win_home_main.prefab";
-        private const string HomeScenePath =
-            "Assets/Resources/TryGameBuildRes/scene/Home_01.unity";
+        private const string HomeScenePath = ExploreWorldSceneBindings.ScenePath;
         private const string SceneBuilderMarker = "__BattlePreparationSceneBuilder_v2";
         private const string HomeMainBuilderMarker = "__BattlePreparationHomeEntry_v1";
         private const string HomeMainButtonName = "BattlePreparationButton";
@@ -33,8 +30,8 @@ namespace Game.EditorTools
         private const string SceneOverlayFollowerType =
             "Game.BattlePreparationSceneOverlayFollower";
         private const string SceneRuntimeType = "Game.BattlePreparationSceneRuntime";
-        private const string HomeCameraControllerType = "Game.HomeSceneCameraController";
-        private const string BootstrapType = "Game.TryGameRuntimeBootstrap";
+        private const string HomeCameraControllerType = ExploreWorldSceneBindings.CameraType;
+        private const string BootstrapType = ExploreWorldSceneBindings.BootstrapType;
         private const string HomeMainMonoType = "Game.GUIMonoHomeMain";
         private const string RobotDetailMonoType = "Game.GUIMonoBattleRobotDetail";
         private const string ItemDetailMonoType = "Game.GUIMonoBattleRobotItemDetail";
@@ -561,118 +558,19 @@ namespace Game.EditorTools
                 PrefabUtility.UnloadPrefabContents(root);
             }
         }
-        /// <summary>
-        /// 绑定家园场景运行时。
-        /// </summary>
 
+        /// <summary>
+        /// 绑定 ExploreWorld 下的备战场景。
+        /// </summary>
         private static void BindHomeSceneRuntime()
         {
-            Scene previousActive = SceneManager.GetActiveScene();
-            Scene scene = SceneManager.GetSceneByPath(HomeScenePath);
-            bool wasLoaded = scene.IsValid() && scene.isLoaded;
-            if (!wasLoaded)
-            {
-                scene = EditorSceneManager.OpenScene(
-                    HomeScenePath,
-                    OpenSceneMode.Additive);
-            }
-
-            if (!scene.IsValid() || !scene.isLoaded)
-            {
-                throw new InvalidOperationException(
-                    $"Cannot open Home scene: {HomeScenePath}");
-            }
-
-            try
-            {
-                GameObject homeWorld = FindGameObject(scene, "HomeWorld");
-                Transform sceneRoot = FindTransform(scene, "HomeSceneRoot");
-                if (homeWorld == null || sceneRoot == null)
-                {
-                    throw new InvalidOperationException(
-                        $"Home_01 is missing HomeWorld/HomeSceneRoot: " +
-                        $"homeWorld={homeWorld != null}, sceneRoot={sceneRoot != null}");
-                }
-
-                Type cameraType =
-                    BattlePreparationEditorUiFactory.ResolveRuntimeComponentType(
-                        HomeCameraControllerType);
-                Component cameraController = FindComponent(scene, cameraType);
-                if (cameraController == null)
-                {
-                    throw new InvalidOperationException(
-                        $"Home_01 is missing {HomeCameraControllerType}.");
-                }
-
-                Type runtimeType =
-                    BattlePreparationEditorUiFactory.ResolveRuntimeComponentType(
-                        SceneRuntimeType);
-                Component sceneRuntime = homeWorld.GetComponent(runtimeType)
-                    ?? homeWorld.AddComponent(runtimeType);
-                RemoveDuplicateComponents(scene, runtimeType, sceneRuntime);
-                BattlePreparationEditorUiFactory.SetObject(
-                    sceneRuntime,
-                    "sceneRoot",
-                    sceneRoot);
-                BattlePreparationEditorUiFactory.SetObject(
-                    sceneRuntime,
-                    "sceneCameraController",
-                    cameraController);
-
-                Type bootstrapType =
-                    BattlePreparationEditorUiFactory.ResolveRuntimeComponentType(
-                        BootstrapType);
-                Component bootstrap = FindComponent(scene, bootstrapType);
-                if (bootstrap == null)
-                {
-                    throw new InvalidOperationException(
-                        $"Home_01 is missing {BootstrapType}.");
-                }
-
-                BattlePreparationEditorUiFactory.SetObject(
-                    bootstrap,
-                    "battlePreparationSceneRuntime",
-                    sceneRuntime);
-                EditorUtility.SetDirty(sceneRuntime);
-                EditorUtility.SetDirty(bootstrap);
-                EditorSceneManager.MarkSceneDirty(scene);
-                if (!EditorSceneManager.SaveScene(scene))
-                {
-                    throw new IOException($"Failed to save scene: {HomeScenePath}");
-                }
-            }
-            finally
-            {
-                if (!wasLoaded && scene.IsValid() && scene.isLoaded)
-                {
-                    EditorSceneManager.CloseScene(scene, true);
-                }
-
-                if (previousActive.IsValid() && previousActive.isLoaded)
-                {
-                    SceneManager.SetActiveScene(previousActive);
-                }
-            }
+            ExploreWorldSceneBindings.BindOrValidate(
+                SceneRuntimeType,
+                "PreparationSceneRoot",
+                "battlePreparationSceneRuntime",
+                bind: true);
         }
-        /// <summary>
-        /// 移除重复`Components`。
-        /// </summary>
 
-        private static void RemoveDuplicateComponents(
-            Scene scene,
-            Type type,
-            Component keeper)
-        {
-            List<Component> all = FindComponents(scene, type);
-            for (int index = 0; index < all.Count; index++)
-            {
-                Component component = all[index];
-                if (component != null && !ReferenceEquals(component, keeper))
-                {
-                    UnityEngine.Object.DestroyImmediate(component);
-                }
-            }
-        }
         /// <summary>
         /// 校验已生成资源。
         /// </summary>
@@ -1481,81 +1379,19 @@ namespace Game.EditorTools
                     "HomeMain battle preparation entry is not fully bound.");
             }
         }
-        /// <summary>
-        /// 校验家园场景绑定。
-        /// </summary>
 
+        /// <summary>
+        /// 校验 ExploreWorld 下的备战场景。
+        /// </summary>
         private static void ValidateHomeSceneBindings()
         {
-            Scene previousActive = SceneManager.GetActiveScene();
-            Scene scene = SceneManager.GetSceneByPath(HomeScenePath);
-            bool wasLoaded = scene.IsValid() && scene.isLoaded;
-            if (!wasLoaded)
-            {
-                scene = EditorSceneManager.OpenScene(
-                    HomeScenePath,
-                    OpenSceneMode.Additive);
-            }
-
-            if (!scene.IsValid() || !scene.isLoaded)
-            {
-                throw new InvalidOperationException(
-                    $"Cannot open Home scene for validation: {HomeScenePath}");
-            }
-
-            try
-            {
-                Type runtimeType =
-                    BattlePreparationEditorUiFactory.ResolveRuntimeComponentType(
-                        SceneRuntimeType);
-                List<Component> runtimes = FindComponents(scene, runtimeType);
-                if (runtimes.Count != 1)
-                {
-                    throw new InvalidOperationException(
-                        $"Home_01 must contain one BattlePreparationSceneRuntime: " +
-                        $"actual={runtimes.Count}");
-                }
-
-                Component runtime = runtimes[0];
-                if (BattlePreparationEditorUiFactory.FindRequiredProperty(
-                        runtime,
-                        "sceneRoot").objectReferenceValue == null
-                    || BattlePreparationEditorUiFactory.FindRequiredProperty(
-                        runtime,
-                        "sceneCameraController").objectReferenceValue == null)
-                {
-                    throw new InvalidOperationException(
-                        "BattlePreparationSceneRuntime references are incomplete.");
-                }
-
-                Type bootstrapType =
-                    BattlePreparationEditorUiFactory.ResolveRuntimeComponentType(
-                        BootstrapType);
-                Component bootstrap = FindComponent(scene, bootstrapType);
-                UnityEngine.Object bound = bootstrap != null
-                    ? BattlePreparationEditorUiFactory.FindRequiredProperty(
-                        bootstrap,
-                        "battlePreparationSceneRuntime").objectReferenceValue
-                    : null;
-                if (!ReferenceEquals(bound, runtime))
-                {
-                    throw new InvalidOperationException(
-                        "TryGameRuntimeBootstrap is not bound to the scene runtime.");
-                }
-            }
-            finally
-            {
-                if (!wasLoaded && scene.IsValid() && scene.isLoaded)
-                {
-                    EditorSceneManager.CloseScene(scene, true);
-                }
-
-                if (previousActive.IsValid() && previousActive.isLoaded)
-                {
-                    SceneManager.SetActiveScene(previousActive);
-                }
-            }
+            ExploreWorldSceneBindings.BindOrValidate(
+                SceneRuntimeType,
+                "PreparationSceneRoot",
+                "battlePreparationSceneRuntime",
+                bind: false);
         }
+
         /// <summary>
         /// 校验精灵`Imports`。
         /// </summary>
@@ -1604,101 +1440,6 @@ namespace Game.EditorTools
                 throw new InvalidOperationException(
                     $"Generated asset contains an empty MonoBehaviour script: {assetPath}");
             }
-        }
-        /// <summary>
-        /// 查找游戏对象。
-        /// </summary>
-
-        private static GameObject FindGameObject(Scene scene, string name)
-        {
-            Transform transform = FindTransform(scene, name);
-            return transform != null ? transform.gameObject : null;
-        }
-        /// <summary>
-        /// 查找变换。
-        /// </summary>
-
-        private static Transform FindTransform(Scene scene, string name)
-        {
-            GameObject[] roots = scene.GetRootGameObjects();
-            for (int index = 0; index < roots.Length; index++)
-            {
-                Transform found = FindTransform(roots[index].transform, name);
-                if (found != null)
-                {
-                    return found;
-                }
-            }
-
-            return null;
-        }
-        /// <summary>
-        /// 查找变换。
-        /// </summary>
-
-        private static Transform FindTransform(Transform root, string name)
-        {
-            if (root == null)
-            {
-                return null;
-            }
-
-            if (string.Equals(root.name, name, StringComparison.Ordinal))
-            {
-                return root;
-            }
-
-            for (int index = 0; index < root.childCount; index++)
-            {
-                Transform found = FindTransform(root.GetChild(index), name);
-                if (found != null)
-                {
-                    return found;
-                }
-            }
-
-            return null;
-        }
-        /// <summary>
-        /// 查找组件。
-        /// </summary>
-
-        private static Component FindComponent(Scene scene, Type type)
-        {
-            List<Component> all = FindComponents(scene, type);
-            return all.Count > 0 ? all[0] : null;
-        }
-        /// <summary>
-        /// 查找`Components`。
-        /// </summary>
-
-        private static List<Component> FindComponents(Scene scene, Type type)
-        {
-            List<Component> result = new List<Component>();
-            if (type == null)
-            {
-                return result;
-            }
-
-            GameObject[] roots = scene.GetRootGameObjects();
-            for (int rootIndex = 0; rootIndex < roots.Length; rootIndex++)
-            {
-                Component[] components = roots[rootIndex].GetComponentsInChildren(
-                    type,
-                    true);
-                for (int componentIndex = 0;
-                    componentIndex < components.Length;
-                    componentIndex++)
-                {
-                    Component component = components[componentIndex];
-                    if (component != null && component.gameObject.scene == scene)
-                    {
-                        result.Add(component);
-                    }
-                }
-            }
-
-            return result;
         }
         /// <summary>
         /// 根据 `resourceId` 构建精灵路径并返回结果。
