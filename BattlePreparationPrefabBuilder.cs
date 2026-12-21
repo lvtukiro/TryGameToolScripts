@@ -560,12 +560,13 @@ namespace Game.EditorTools
         }
 
         /// <summary>
-        /// 绑定 ExploreWorld 下的备战场景。
+        /// 绑定 HomeWorld 下的备战场景。
         /// </summary>
         private static void BindHomeSceneRuntime()
         {
             ExploreWorldSceneBindings.BindOrValidate(
                 SceneRuntimeType,
+                "HomeWorld",
                 "PreparationSceneRoot",
                 "battlePreparationSceneRuntime",
                 bind: true);
@@ -1381,12 +1382,13 @@ namespace Game.EditorTools
         }
 
         /// <summary>
-        /// 校验 ExploreWorld 下的备战场景。
+        /// 校验 HomeWorld 下的备战场景。
         /// </summary>
         private static void ValidateHomeSceneBindings()
         {
             ExploreWorldSceneBindings.BindOrValidate(
                 SceneRuntimeType,
+                "HomeWorld",
                 "PreparationSceneRoot",
                 "battlePreparationSceneRuntime",
                 bind: false);

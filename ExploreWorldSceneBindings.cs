@@ -20,6 +20,7 @@ namespace Game.EditorTools
 
         internal static void BindOrValidate(
             string runtimeTypeName,
+            string worldName,
             string sceneRootName,
             string bootstrapField,
             bool bind)
@@ -38,16 +39,17 @@ namespace Game.EditorTools
                 Transform world = roots.Single(root => root.name == "WorldRoot").transform;
                 RequireChild(RequireChild(world, "HomeWorld"), "HomeSceneRoot");
                 Transform explore = RequireChild(world, "ExploreWorld");
-                Transform mount = RequireChild(explore, sceneRootName);
+                Transform owner = RequireChild(world, worldName);
+                Transform mount = RequireChild(owner, sceneRootName);
                 Transform turnBattle = RequireChild(explore, "TurnBattleSceneRoot");
                 RequireChild(explore, "EngagementSceneRoot");
                 Component camera = FindUniqueComponent(roots, CameraType);
                 Component bootstrap = FindUniqueComponent(roots, BootstrapType);
                 Component runtime = FindUniqueComponent(roots, runtimeTypeName, optional: bind);
-                if (runtime != null && runtime.transform != explore)
+                if (runtime != null && runtime.transform != owner)
                 {
                     throw new InvalidOperationException(
-                        $"{runtimeTypeName} must be attached to WorldRoot/ExploreWorld.");
+                        $"{runtimeTypeName} must be attached to WorldRoot/{worldName}.");
                 }
 
                 // 其它编辑尚未保存时，禁止自动构建把整份场景一并写回。
@@ -58,7 +60,7 @@ namespace Game.EditorTools
                     {
                         throw new InvalidOperationException($"Cannot add {runtimeTypeName} to a dirty scene.");
                     }
-                    runtime = explore.gameObject.AddComponent(
+                    runtime = owner.gameObject.AddComponent(
                         BattlePreparationEditorUiFactory.ResolveRuntimeComponentType(runtimeTypeName));
                 }
 

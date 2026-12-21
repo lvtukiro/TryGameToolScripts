@@ -1484,6 +1484,7 @@ namespace Game.EditorTools
         {
             ExploreWorldSceneBindings.BindOrValidate(
                 SceneRuntimeType,
+                "ExploreWorld",
                 "BattleSceneRoot",
                 "battleWorldZoneSceneRuntime",
                 bind: true);
@@ -1624,6 +1625,7 @@ namespace Game.EditorTools
             {
                 ExploreWorldSceneBindings.BindOrValidate(
                     SceneRuntimeType,
+                    "ExploreWorld",
                     "BattleSceneRoot",
                     "battleWorldZoneSceneRuntime",
                     bind: false);
