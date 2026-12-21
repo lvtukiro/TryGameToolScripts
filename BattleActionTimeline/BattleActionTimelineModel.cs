@@ -1964,19 +1964,17 @@ namespace Game.EditorTools
             .Where(id => id > 0);
 
         public static string CostSheet(RefData.EnumBattleSkillCostType type) =>
-            type == RefData.EnumBattleSkillCostType.Health ? "BattleHealthSkillCost" :
-            type == RefData.EnumBattleSkillCostType.Mana ? "BattleManaSkillCost" :
             type == RefData.EnumBattleSkillCostType.Resource ? "BattleResourceSkillCost" : string.Empty;
 
         public static string SerializeCosts(IEnumerable<Dictionary<string, string>> costs) =>
             BattleActionTimelineInlineStructCodec.Serialize(new[]
             {
                 new BattleActionTimelineInlineFieldData { headerName = "costType", serializedName = "CostType" },
-                new BattleActionTimelineInlineFieldData { headerName = "costId", serializedName = "CostId" },
+                new BattleActionTimelineInlineFieldData { headerName = "costValueOrConfigId", serializedName = "CostValueOrConfigId" },
             }, costs.Select(value => new BattleActionTimelineRecordData { cells = new[]
             {
                 "0", "0", value.TryGetValue("CostType", out string type) ? type : "Health",
-                value.TryGetValue("CostId", out string id) ? id : "0",
+                value.TryGetValue("CostValueOrConfigId", out string id) ? id : "0",
             }}));
 
         public static void RemoveUnusedDraftCost(BattleActionTimelineDocument document, RefData.EnumBattleSkillCostType type, int id)
@@ -1993,13 +1991,13 @@ namespace Game.EditorTools
                 BattleActionTimelineInlineStructCodec.TryParse(BattleActionTimelineSchema.Get(table, row, "costs"), out var costs, out _) &&
                 costs.Any(value => TryReadCost(value, out var costType, out int costId) && costType == type && costId == id)));
 
-        public static bool TryReadCost(Dictionary<string, string> value, out RefData.EnumBattleSkillCostType type, out int id)
+        public static bool TryReadCost(Dictionary<string, string> value, out RefData.EnumBattleSkillCostType type, out int valueOrConfigId)
         {
             type = RefData.EnumBattleSkillCostType.Health;
-            id = 0;
+            valueOrConfigId = 0;
             return value.TryGetValue("CostType", out string rawType) && Enum.TryParse(rawType, true, out type) &&
-                Enum.IsDefined(typeof(RefData.EnumBattleSkillCostType), type) && value.TryGetValue("CostId", out string rawId) &&
-                int.TryParse(rawId, NumberStyles.Integer, CultureInfo.InvariantCulture, out id) && id > 0;
+                Enum.IsDefined(typeof(RefData.EnumBattleSkillCostType), type) && value.TryGetValue("CostValueOrConfigId", out string rawValue) &&
+                int.TryParse(rawValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out valueOrConfigId) && valueOrConfigId > 0;
         }
 
         public static bool TryReadMovementStates(string source, out bool grounded, out bool airborne)
@@ -2026,12 +2024,21 @@ namespace Game.EditorTools
         public static bool IsNonNegativeFloat(double value) =>
             BattleActionTimelineTime.IsFinite(value) && value >= 0d && value <= float.MaxValue;
 
+        // 棋盘距离按环计。旧表缺列或留空时沿用 1 环，非法值返回非正数供编辑和写回校验。
+        public static int ReadBoardAttackDistance(BattleActionTimelineTableData table, BattleActionTimelineRecordData row)
+        {
+            return string.IsNullOrWhiteSpace(BattleActionTimelineSchema.Get(table, row, "attackDistance"))
+                ? 1 : BattleActionTimelineSchema.GetInt(table, row, 0, "attackDistance");
+        }
+
         public static void Validate(BattleActionTimelineDocument document, IList<string> issues)
         {
             var skills = document.FindTable("BattleSkill");
             foreach (var row in (skills?.records ?? new List<BattleActionTimelineRecordData>()).Where(value => value != null))
             {
                 ValidateNumber(skills, row, "baseCooldownSeconds", issues);
+                if (ReadBoardAttackDistance(skills, row) < 1)
+                    issues.Add($"BattleSkill {row.rowId} 的 attackDistance 必须是正整数（单位为环，留空默认 1）。");
                 if (BattleActionTimelineSchema.FindColumn(skills, "targetType") >= 0 &&
                     (!Enum.TryParse(BattleActionTimelineSchema.Get(skills, row, "targetType"), true,
                         out RefData.EnumBattleSkillTargetType target) || target == RefData.EnumBattleSkillTargetType.Invalid ||
@@ -2050,15 +2057,16 @@ namespace Game.EditorTools
                 { issues.Add($"ActiveSingle {row.rowId} 的消耗无法解析：{error}"); continue; }
                 foreach (var cost in costs)
                 {
-                    if (!TryReadCost(cost, out var type, out int id))
-                    { issues.Add($"ActiveSingle {row.rowId} 存在无效的 CostType / CostId。"); continue; }
+                    if (!TryReadCost(cost, out var type, out int valueOrConfigId))
+                    { issues.Add($"ActiveSingle {row.rowId} 存在无效的 CostType / CostValueOrConfigId。"); continue; }
                     // Item 目前仅为运行时保留类型；不在这里伪造其配置或执行能力。
                     if (type == RefData.EnumBattleSkillCostType.Item) continue;
-                    if (document.FindRecord(CostSheet(type), id) == null)
-                        issues.Add($"ActiveSingle {row.rowId} 引用不存在的消耗 {CostSheet(type)}/{id}。");
+                    if (type == RefData.EnumBattleSkillCostType.Resource &&
+                        document.FindRecord(CostSheet(type), valueOrConfigId) == null)
+                        issues.Add($"ActiveSingle {row.rowId} 引用不存在的消耗 {CostSheet(type)}/{valueOrConfigId}。");
                 }
             }
-            foreach (var type in new[] { RefData.EnumBattleSkillCostType.Health, RefData.EnumBattleSkillCostType.Mana, RefData.EnumBattleSkillCostType.Resource })
+            foreach (var type in new[] { RefData.EnumBattleSkillCostType.Resource })
             {
                 var table = document.FindTable(CostSheet(type));
                 foreach (var row in (table?.records ?? new List<BattleActionTimelineRecordData>()).Where(value => value != null))

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Game;
 using RefData;
+using TryGame.BattleDebugTools.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -104,6 +105,8 @@ namespace TryGame.HomeDebugTools.Editor
                     EditorStyles.miniLabel,
                     GUILayout.Height(EditorGUIUtility.singleLineHeight));
                 EditorGUILayout.BeginHorizontal();
+                if (GUILayout.Button("添加道具"))
+                    BattleRobotItemGrantWindow.OpenFor(robot.uid);
                 using (new EditorGUI.DisabledScope(robot.repairWorkRemaining > 0d))
                 {
                     if (GUILayout.Button("设为损毁"))
@@ -557,10 +560,10 @@ namespace TryGame.HomeDebugTools.Editor
             WorldZone? homeZone = TryGameConfigProvider.GetWorldZone(homeWorldZoneId);
             if (!homeZone.HasValue
                 || homeZone.Value.ZoneType != EnumWorldZoneType.Home
-                || homeZone.Value.WorldId != save.world.currentWorldId)
+                || !TryGameConfigProvider.IsSupportedWorldZone(homeZone.Value))
             {
                 Debug.LogError(
-                    $"[TryGameHomeAreaDebugUnlockWindow] 最后 HomeArea 没有归属当前世界的 Home WorldZone：" +
+                    $"[TryGameHomeAreaDebugUnlockWindow] 最后 HomeArea 没有归属家园世界的 Home WorldZone：" +
                     $"homeAreaId={lastHomeArea.Value.Id}, worldZoneId={homeWorldZoneId}, " +
                     $"currentWorldId={save.world.currentWorldId}, hasZone={homeZone.HasValue}, " +
                     $"zoneType={(homeZone.HasValue ? homeZone.Value.ZoneType.ToString() : "<missing>")}, " +

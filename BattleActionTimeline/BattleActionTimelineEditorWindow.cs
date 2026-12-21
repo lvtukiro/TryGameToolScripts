@@ -705,6 +705,7 @@ namespace Game.EditorTools
                     BattleActionTimelineSchema.Get(skills, skill, "targetId"));
                 DrawSkillNumber(skills, skill, "基础 CD（秒）", "baseCooldownSeconds",
                     "0 表示无基础冷却。实际冷却按战斗中的修正计算；当前执行器在根技能执行结束时启动 CD。");
+                BattleSkillEditorWindow.DrawBoardAttackDistance(skills, skill);
                 EditorGUILayout.HelpBox("CD 属于这里显示的 BattleSkill。连招／多装备从哪个入口释放，就改那个入口的 CD；改子段不会替代入口 CD。", MessageType.Info);
                 if (BattleActionTimelineSchema.FindColumn(skills, "targetType") >= 0)
                 {
@@ -802,16 +803,21 @@ namespace Game.EditorTools
                 EditorGUILayout.LabelField("消耗 " + (i + 1), EditorStyles.miniBoldLabel);
                 bool remove = GUILayout.Button("移除", GUILayout.Width(48f));
                 EditorGUILayout.EndHorizontal();
-                string[] costLabels = type == RefData.EnumBattleSkillCostType.Item
-                    ? new[] { "生命 Health", "法力 Mana", "资源 Resource", "物品 Item（未接入）" }
-                    : new[] { "生命 Health", "法力 Mana", "资源 Resource" };
+                string[] costLabels = new[]
+                {
+                    "生命 Health", "法力 Mana", "资源 Resource",
+                    "物品 Item（未接入）", "行动点 ActionPoint"
+                };
                 var nextType = (RefData.EnumBattleSkillCostType)EditorGUILayout.Popup("类型", (int)type, costLabels);
-                int nextId = EditorGUILayout.DelayedIntField("消耗配置 ID", id);
+                int nextId = EditorGUILayout.DelayedIntField(
+                    nextType == RefData.EnumBattleSkillCostType.Resource ||
+                    nextType == RefData.EnumBattleSkillCostType.Item
+                        ? "消耗配置 ID" : "消耗数值", id);
                 if (type != nextType || id != nextId)
                 {
                     removedCosts.Add((type, id));
                     cost["CostType"] = nextType.ToString();
-                    cost["CostId"] = nextId.ToString(CultureInfo.InvariantCulture);
+                    cost["CostValueOrConfigId"] = nextId.ToString(CultureInfo.InvariantCulture);
                     changed = true;
                     type = nextType;
                     id = nextId;
@@ -821,6 +827,12 @@ namespace Game.EditorTools
                 var costRow = edited.FindRecord(sheet, id);
                 if (type == RefData.EnumBattleSkillCostType.Item)
                     EditorGUILayout.HelpBox("Item 为保留类型，战斗尚未接入物品消耗事务，暂不支持新增或调整数值。", MessageType.Warning);
+                else if (type == RefData.EnumBattleSkillCostType.Health ||
+                    type == RefData.EnumBattleSkillCostType.Mana ||
+                    type == RefData.EnumBattleSkillCostType.ActionPoint)
+                {
+                    EditorGUILayout.LabelField("直接使用上面的消耗数值，不查费用表。", EditorStyles.miniLabel);
+                }
                 else if (costRow == null)
                     EditorGUILayout.HelpBox("未找到 " + sheet + "/" + id + "，请填入已有 ID，或移除后用下方按钮新增独立消耗。", MessageType.Warning);
                 else
@@ -844,7 +856,7 @@ namespace Game.EditorTools
                     GUI.changed = true;
                 }
             }
-            foreach (var type in new[] { RefData.EnumBattleSkillCostType.Health, RefData.EnumBattleSkillCostType.Mana, RefData.EnumBattleSkillCostType.Resource })
+            foreach (var type in new[] { RefData.EnumBattleSkillCostType.Resource })
             {
                 var costTable = edited.FindTable(BattleActionTimelineSkillSettings.CostSheet(type));
                 using (new EditorGUI.DisabledScope(costTable == null))
@@ -859,7 +871,7 @@ namespace Game.EditorTools
                         BattleActionTimelineSchema.SetDouble(costTable, created, 0d, "amount");
                         if (type == RefData.EnumBattleSkillCostType.Resource) BattleActionTimelineSchema.Set(costTable, created, "0", "resourceId");
                         costTable.records.Add(created);
-                        costs.Add(new Dictionary<string, string> { { "CostType", type.ToString() }, { "CostId", id.ToString(CultureInfo.InvariantCulture) } });
+                        costs.Add(new Dictionary<string, string> { { "CostType", type.ToString() }, { "CostValueOrConfigId", id.ToString(CultureInfo.InvariantCulture) } });
                         changed = true;
                         GUI.changed = true;
                     }
@@ -5365,9 +5377,9 @@ namespace Game.EditorTools
                 return;
             }
             workbookSnapshot = current;
-            // 此次新增了消耗表的编辑能力。仅在源 hash 已验证后补入旧窗口未加载的表，保留已有动作草稿。
+            // 资源费用表仍由动作窗口编辑；Health/Mana/ActionPoint 已改为直接数值，不再补入独立费用表。
             bool addedCostTables = false;
-            foreach (string sheet in new[] { "BattleHealthSkillCost", "BattleManaSkillCost", "BattleResourceSkillCost" })
+            foreach (string sheet in new[] { "BattleResourceSkillCost" })
             {
                 if (Document.FindTable(sheet) != null || !current.Tables.TryGetValue(sheet, out var source)) continue;
                 var table = new BattleActionTimelineTableData { sheetName = sheet, headers = (string[])source.Headers.Clone() };

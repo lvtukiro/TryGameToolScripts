@@ -664,6 +664,7 @@ namespace Game.EditorTools
             SetEnumField(table, skill, "targetType", "目标类型", new[] { "Self", "Friendly", "Enemy" });
             SetIntField(table, skill, "targetId", "技能目标配置 ID");
             SetDoubleField(table, skill, "baseCooldownSeconds", "基础 CD（秒）");
+            DrawBoardAttackDistance(table, skill);
 
             string skillType = BattleActionTimelineSchema.Get(table, skill, "skillType");
             if (string.Equals(skillType, "ActiveSingle", StringComparison.OrdinalIgnoreCase))
@@ -687,7 +688,7 @@ namespace Game.EditorTools
                 SetDoubleField(singles, single, "recoveryStartTime", "后摇开始时间");
                 SetDoubleField(singles, single, "actionDuration", "动作持续时间");
                 SetDoubleField(singles, single, "stanceGain", "架势增量");
-                SetDoubleField(singles, single, "attackRange", "攻击距离");
+                SetDoubleField(singles, single, "attackRange", "即时 AI 站位距离");
                 SetDoubleField(singles, single, "movementOffsetX", "释放位移 X");
                 SetDoubleField(singles, single, "movementOffsetY", "释放位移 Y");
                 if (GUILayout.Button("按动画 Clip 自动填动作时长"))
@@ -814,6 +815,7 @@ namespace Game.EditorTools
             SetCell(skills, skill, "targetType", "Enemy");
             SetCell(skills, skill, "targetId", singleId.ToString(CultureInfo.InvariantCulture));
             SetCell(skills, skill, "baseCooldownSeconds", "0");
+            BattleActionTimelineSchema.SetInt(skills, skill, 1, "attackDistance");
             skills.records.Add(skill);
             working = edited;
             selectedSkillId = skillId;
@@ -843,6 +845,17 @@ namespace Game.EditorTools
             string value = EditorGUILayout.TextField(label, old);
             if (!string.Equals(old, value, StringComparison.Ordinal))
                 BattleActionTimelineSchema.Set(table, row, value, field);
+        }
+
+        // 两个技能数值面板共用棋盘距离字段。即时战斗的 attackRange 仍在动作段单独配置。
+        internal static void DrawBoardAttackDistance(BattleActionTimelineTableData table, BattleActionTimelineRecordData row)
+        {
+            if (BattleActionTimelineSchema.FindColumn(table, "attackDistance") < 0) return;
+            int old = BattleActionTimelineSkillSettings.ReadBoardAttackDistance(table, row);
+            int value = EditorGUILayout.DelayedIntField(
+                new GUIContent("棋盘攻击距离（环）", "BattleSkill.attackDistance，按环计算，留空默认 1 环。"), old);
+            if (value != old) BattleActionTimelineSchema.SetInt(table, row, value, "attackDistance");
+            if (value < 1) EditorGUILayout.HelpBox("棋盘攻击距离必须是正整数，修正后才能写回。", MessageType.Error);
         }
 
         private static void SetIntField(BattleActionTimelineTableData table, BattleActionTimelineRecordData row, string field, string label)
