@@ -21,6 +21,13 @@ namespace Game.EditorTools
         private const string CharacterActionSheet = "BattleCharacterAction";
         private const string RobotSheet = "BattleRobot";
         private const float ListWidth = 330f;
+        private static readonly string[] EngagementValues =
+        {
+            nameof(RefData.EnumBattleEngagementType.Invalid),
+            nameof(RefData.EnumBattleEngagementType.Melee),
+            nameof(RefData.EnumBattleEngagementType.Ranged)
+        };
+        private static readonly string[] EngagementLabels = { "未配置 (Invalid)", "近战 (Melee)", "远程 (Ranged)" };
 
         private enum EditorMode
         {
@@ -664,7 +671,7 @@ namespace Game.EditorTools
             SetEnumField(table, skill, "targetType", "目标类型", new[] { "Self", "Friendly", "Enemy" });
             SetIntField(table, skill, "targetId", "技能目标配置 ID");
             SetDoubleField(table, skill, "baseCooldownSeconds", "基础 CD（秒）");
-            DrawBoardAttackDistance(table, skill);
+            DrawBoardAttackSettings(table, skill);
 
             string skillType = BattleActionTimelineSchema.Get(table, skill, "skillType");
             if (string.Equals(skillType, "ActiveSingle", StringComparison.OrdinalIgnoreCase))
@@ -816,6 +823,10 @@ namespace Game.EditorTools
             SetCell(skills, skill, "targetId", singleId.ToString(CultureInfo.InvariantCulture));
             SetCell(skills, skill, "baseCooldownSeconds", "0");
             BattleActionTimelineSchema.SetInt(skills, skill, 1, "attackDistance");
+            if (BattleActionTimelineSchema.FindColumn(skills, "engagementType") >= 0)
+                SetCell(skills, skill, "engagementType", nameof(RefData.EnumBattleEngagementType.Invalid));
+            if (BattleActionTimelineSchema.FindColumn(skills, "engagementSetId") >= 0)
+                BattleActionTimelineSchema.SetInt(skills, skill, 0, "engagementSetId");
             skills.records.Add(skill);
             working = edited;
             selectedSkillId = skillId;
@@ -847,15 +858,42 @@ namespace Game.EditorTools
                 BattleActionTimelineSchema.Set(table, row, value, field);
         }
 
-        // 两个技能数值面板共用棋盘距离字段。即时战斗的 attackRange 仍在动作段单独配置。
-        internal static void DrawBoardAttackDistance(BattleActionTimelineTableData table, BattleActionTimelineRecordData row)
+        // 两个技能面板都编辑同一条 BattleSkill。射程用于选敌，交战类型只读武器映射后的技能。
+        internal static void DrawBoardAttackSettings(BattleActionTimelineTableData table, BattleActionTimelineRecordData row)
         {
-            if (BattleActionTimelineSchema.FindColumn(table, "attackDistance") < 0) return;
-            int old = BattleActionTimelineSkillSettings.ReadBoardAttackDistance(table, row);
-            int value = EditorGUILayout.DelayedIntField(
-                new GUIContent("棋盘攻击距离（环）", "BattleSkill.attackDistance，按环计算，留空默认 1 环。"), old);
-            if (value != old) BattleActionTimelineSchema.SetInt(table, row, value, "attackDistance");
-            if (value < 1) EditorGUILayout.HelpBox("棋盘攻击距离必须是正整数，修正后才能写回。", MessageType.Error);
+            if (BattleActionTimelineSchema.FindColumn(table, "attackDistance") >= 0)
+            {
+                int old = BattleActionTimelineSkillSettings.ReadBoardAttackDistance(table, row);
+                int value = EditorGUILayout.DelayedIntField(
+                    new GUIContent("棋盘攻击距离（环）", "BattleSkill.attackDistance，按环计算，留空默认 1 环。"), old);
+                if (value != old) BattleActionTimelineSchema.SetInt(table, row, value, "attackDistance");
+                if (value < 1) EditorGUILayout.HelpBox("棋盘攻击距离必须是正整数，修正后才能写回。", MessageType.Error);
+            }
+
+            const string field = "engagementType";
+            if (BattleActionTimelineSchema.FindColumn(table, field) < 0) return;
+            string type = BattleActionTimelineSchema.Get(table, row, "skillType");
+            if (type == "MultiEquipment")
+            {
+                EditorGUILayout.LabelField("回合制 · 2D 交战", "在武器映射指向的实际技能上配置");
+                return;
+            }
+            if (type != "ActiveSingle" && type != "ActiveMulti") return;
+
+            string raw = BattleActionTimelineSchema.Get(table, row, field);
+            int index = string.IsNullOrWhiteSpace(raw) ? 0 : Array.IndexOf(EngagementValues, raw);
+            int next = EditorGUILayout.Popup(new GUIContent("回合制 · 2D 交战", "双方都读实际技能。未配置时无法发起交战。"),
+                index, EngagementLabels);
+            if (next >= 0 && next != index) SetCell(table, row, field, EngagementValues[next]);
+
+            const string setField = "engagementSetId";
+            if (BattleActionTimelineSchema.FindColumn(table, setField) < 0) return;
+            int setId = BattleActionTimelineSkillSettings.ReadEngagementSetId(table, row);
+            int newSetId = EditorGUILayout.IntField(
+                new GUIContent("2D 交战动作集 ID", "对应 BattleEngagementSet.id。填 0 表示尚未配置动作集。"), setId);
+            if (newSetId != setId) BattleActionTimelineSchema.SetInt(table, row, newSetId, setField);
+            if (newSetId < 0)
+                EditorGUILayout.HelpBox("交战动作集 ID 必须是非负整数。", MessageType.Error);
         }
 
         private static void SetIntField(BattleActionTimelineTableData table, BattleActionTimelineRecordData row, string field, string label)

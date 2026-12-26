@@ -42,7 +42,7 @@ namespace Game.EditorTools
                 Transform owner = RequireChild(world, worldName);
                 Transform mount = RequireChild(owner, sceneRootName);
                 Transform turnBattle = RequireChild(explore, "TurnBattleSceneRoot");
-                RequireChild(explore, "EngagementSceneRoot");
+                Transform engagement = RequireChild(explore, "EngagementSceneRoot");
                 Component camera = FindUniqueComponent(roots, CameraType);
                 Component bootstrap = FindUniqueComponent(roots, BootstrapType);
                 Component runtime = FindUniqueComponent(roots, runtimeTypeName, optional: bind);
@@ -68,6 +68,7 @@ namespace Game.EditorTools
                 changed |= EnsureReference(runtime, "sceneCameraController", camera, canWrite);
                 changed |= EnsureReference(bootstrap, bootstrapField, runtime, canWrite);
                 changed |= EnsureReference(bootstrap, "turnBattleSceneRoot", turnBattle, canWrite);
+                changed |= EnsureReference(bootstrap, "engagementSceneRoot", engagement, canWrite);
                 if (changed)
                 {
                     EditorSceneManager.MarkSceneDirty(scene);

@@ -2,6 +2,7 @@
     "name": "TryGame.Tools.Editor",
     "rootNamespace": "",
     "references": [
+        "GUID:41b8c01de1bd4ddfba4fb2ace302fabb",
         "GUID:35ace684bda046aebfd91ec3288959e2",
         "GUID:0ac0b2128f75492091d73abfcc3cad19",
         "GUID:dd4b067452bc45eeab212cf29442dade",

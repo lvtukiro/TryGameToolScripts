@@ -705,7 +705,7 @@ namespace Game.EditorTools
                     BattleActionTimelineSchema.Get(skills, skill, "targetId"));
                 DrawSkillNumber(skills, skill, "基础 CD（秒）", "baseCooldownSeconds",
                     "0 表示无基础冷却。实际冷却按战斗中的修正计算；当前执行器在根技能执行结束时启动 CD。");
-                BattleSkillEditorWindow.DrawBoardAttackDistance(skills, skill);
+                BattleSkillEditorWindow.DrawBoardAttackSettings(skills, skill);
                 EditorGUILayout.HelpBox("CD 属于这里显示的 BattleSkill。连招／多装备从哪个入口释放，就改那个入口的 CD；改子段不会替代入口 CD。", MessageType.Info);
                 if (BattleActionTimelineSchema.FindColumn(skills, "targetType") >= 0)
                 {

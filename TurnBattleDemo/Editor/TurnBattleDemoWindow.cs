@@ -157,21 +157,22 @@ namespace TryGame.TurnBattleDemo.Editor
 
                 item.ParticipantId = EditorGUILayout.TextField("参战 ID", item.ParticipantId);
                 if (isParty && index == 0)
-                    EditorGUILayout.LabelField("P1 的 Character ID 和 Robot ID 自动使用本局出战机器人。", EditorStyles.miniLabel);
+                    EditorGUILayout.LabelField("P1 使用本局出战机器人和对应武器。", EditorStyles.miniLabel);
                 else
                 {
                     item.CharacterId = EditorGUILayout.IntField("Character ID", item.CharacterId);
                     item.RobotId = EditorGUILayout.IntField("Robot ID", item.RobotId);
+                    item.LeftWeaponId = EditorGUILayout.IntField("左手武器 ID", item.LeftWeaponId);
+                    item.RightWeaponId = EditorGUILayout.IntField("右手武器 ID", item.RightWeaponId);
+                    EditorGUILayout.LabelField("空手填 0，双手武器在两栏填相同 ID。", EditorStyles.miniLabel);
                 }
                 item.GameplayPackageId = EditorGUILayout.IntField("玩法包 ID", item.GameplayPackageId);
                 item.MaxHealth = EditorGUILayout.FloatField("最大生命", item.MaxHealth);
                 item.CurrentHealth = EditorGUILayout.FloatField("当前生命", item.CurrentHealth);
                 item.Speed = EditorGUILayout.IntField("速度", item.Speed);
 
-                EditorGUILayout.LabelField("行动点", EditorStyles.miniBoldLabel);
+                EditorGUILayout.LabelField("行动点（开局和自身回合开始时回满）", EditorStyles.miniBoldLabel);
                 item.MaxActionPoints = EditorGUILayout.IntField("最大行动点", item.MaxActionPoints);
-                item.InitialActionPoints = EditorGUILayout.IntField("初始行动点", item.InitialActionPoints);
-                item.NormalTurnRestore = EditorGUILayout.IntField("每回合恢复", item.NormalTurnRestore);
                 item.SpecialTurnRestore = EditorGUILayout.IntField("特殊恢复", item.SpecialTurnRestore);
 
                 if (isParty)
@@ -316,13 +317,13 @@ namespace TryGame.TurnBattleDemo.Editor
                     ParticipantId = item.ParticipantId,
                     CharacterId = item.CharacterId,
                     RobotId = item.RobotId,
+                    LeftWeaponId = item.LeftWeaponId,
+                    RightWeaponId = item.RightWeaponId,
                     GameplayPackageId = item.GameplayPackageId,
                     MaxHealth = item.MaxHealth,
                     CurrentHealth = item.CurrentHealth,
                     Speed = item.Speed,
                     MaxActionPoints = item.MaxActionPoints,
-                    InitialActionPoints = item.InitialActionPoints,
-                    NormalTurnRestore = item.NormalTurnRestore,
                     SpecialTurnRestore = item.SpecialTurnRestore,
                     AssignCenter = item.AssignCenter,
                     CenterDirection = item.CenterDirection,
@@ -366,8 +367,6 @@ namespace TryGame.TurnBattleDemo.Editor
                 CurrentHealth = isParty ? 100f : 80f,
                 Speed = isParty ? 10 : 8,
                 MaxActionPoints = 6,
-                InitialActionPoints = 3,
-                NormalTurnRestore = 3,
                 SpecialTurnRestore = 3,
                 AssignCenter = isParty,
                 CenterDirection = (TurnBattleBoardDirection)(index % 4),

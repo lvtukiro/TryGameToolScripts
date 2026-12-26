@@ -2031,6 +2031,12 @@ namespace Game.EditorTools
                 ? 1 : BattleActionTimelineSchema.GetInt(table, row, 0, "attackDistance");
         }
 
+        public static int ReadEngagementSetId(BattleActionTimelineTableData table, BattleActionTimelineRecordData row)
+        {
+            return string.IsNullOrWhiteSpace(BattleActionTimelineSchema.Get(table, row, "engagementSetId"))
+                ? 0 : BattleActionTimelineSchema.GetInt(table, row, -1, "engagementSetId");
+        }
+
         public static void Validate(BattleActionTimelineDocument document, IList<string> issues)
         {
             var skills = document.FindTable("BattleSkill");
@@ -2039,6 +2045,8 @@ namespace Game.EditorTools
                 ValidateNumber(skills, row, "baseCooldownSeconds", issues);
                 if (ReadBoardAttackDistance(skills, row) < 1)
                     issues.Add($"BattleSkill {row.rowId} 的 attackDistance 必须是正整数（单位为环，留空默认 1）。");
+                if (ReadEngagementSetId(skills, row) < 0)
+                    issues.Add($"BattleSkill {row.rowId} 的 engagementSetId 必须是非负整数（留空默认 0）。");
                 if (BattleActionTimelineSchema.FindColumn(skills, "targetType") >= 0 &&
                     (!Enum.TryParse(BattleActionTimelineSchema.Get(skills, row, "targetType"), true,
                         out RefData.EnumBattleSkillTargetType target) || target == RefData.EnumBattleSkillTargetType.Invalid ||
