@@ -113,7 +113,7 @@ namespace TryGame.RefDataTools.Editor
                 }
 
                 args.Append("lua");
-                return RunProcess(args.ToString());
+                return RunProcess(args.ToString(), compatibilityDirectory);
             }
             catch (Exception e)
             {
@@ -129,7 +129,7 @@ namespace TryGame.RefDataTools.Editor
         /// 根据 `arguments` 运行处理；完成预期变更时返回 `true`，条件不足或执行失败时返回 `false`。
         /// </summary>
 
-        private bool RunProcess(string arguments)
+        private bool RunProcess(string arguments, string compatibilityDirectory)
         {
             UnityEngine.Debug.Log("开始导出配表：" + arguments);
 
@@ -139,10 +139,16 @@ namespace TryGame.RefDataTools.Editor
                 process.StartInfo.Arguments = arguments;
                 process.StartInfo.WorkingDirectory = Path.GetDirectoryName(exePath);
                 process.StartInfo.CreateNoWindow = false;
-                process.StartInfo.UseShellExecute = true;
+                process.StartInfo.UseShellExecute = false;
 
                 try
                 {
+                    // cltabtoy 还会向系统临时目录复制同名工作簿。每次导表独占一层目录，
+                    // 与输入副本分开，并由外层 finally 一并回收。只改子进程的环境。
+                    string scratch = Path.Combine(compatibilityDirectory, "process");
+                    Directory.CreateDirectory(scratch);
+                    process.StartInfo.EnvironmentVariables["TEMP"] = scratch;
+                    process.StartInfo.EnvironmentVariables["TMP"] = scratch;
                     process.Start();
                     if (!process.WaitForExit(ExportTimeoutMilliseconds))
                     {
@@ -150,6 +156,7 @@ namespace TryGame.RefDataTools.Editor
                         try
                         {
                             process.Kill();
+                            process.WaitForExit(5000);
                         }
                         catch (Exception killException)
                         {

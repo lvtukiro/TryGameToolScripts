@@ -3405,37 +3405,27 @@ namespace Game.EditorTools
                 return 0;
             }
 
-            long value = (long)ownerId * 1000L + stepIndex + 1L;
-            return value > 0L && value <= int.MaxValue ? (int)value : 0;
+            return BattleActionStepConfigurationId.TryCompose(ownerId, stepIndex, out int id) ? id : 0;
         }
 
         /// <summary>按技能和步骤下标生成攻击配置键。</summary>
         public static int ComposeStepConfigurationId(int activeSingleSkillId, int stepIndex)
         {
-            long value = (long)activeSingleSkillId * 1000L + stepIndex + 1L;
-            if (activeSingleSkillId <= 0 || stepIndex < 0 || stepIndex >= 1000 ||
-                value <= 0L || value > int.MaxValue)
-            {
+            if (!BattleActionStepConfigurationId.TryCompose(activeSingleSkillId, stepIndex, out int id))
                 throw new InvalidOperationException(
-                    "技能 ID 或步骤下标无法生成正的 Int32 攻击配置键。");
-            }
-
-            return (int)value;
+                    $"技能 {activeSingleSkillId} 的步骤 {stepIndex} 无法生成 Int32 攻击配置键。");
+            return id;
         }
 
         /// <summary>按攻击体键和 Shape 下标生成 Shape 键。</summary>
         public static int ComposeShapeId(int attackBodyId, int shapeIndex)
         {
-            long value = (long)attackBodyId * 1000L + shapeIndex + 1L;
-            if (attackBodyId <= 0 || shapeIndex < 0 || shapeIndex >= 1000 ||
-                value <= 0L || value > int.MaxValue)
-            {
+            if (!BattleActionStepConfigurationId.TryComposeShapeId(attackBodyId, shapeIndex, out int id))
                 throw new InvalidOperationException(
-                    "攻击体 ID 或 Shape 下标无法生成正的 Int32 Shape 键。");
-            }
-
-            return (int)value;
+                    $"攻击体 {attackBodyId} 的形状 {shapeIndex} 无法生成 Int32 形状键。");
+            return id;
         }
+
         /// <summary>
         /// 获取`Double`。
         /// </summary>

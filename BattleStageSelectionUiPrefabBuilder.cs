@@ -131,7 +131,7 @@ namespace Game.EditorTools
                 root.transform,
                 new Color(0.03f, 0.04f, 0.06f, 0.86f));
             Stretch(unavailable.GetComponent<RectTransform>());
-            Text(
+            Text unavailableText = Text(
                 "Text",
                 unavailable.transform,
                 "未配置",
@@ -145,6 +145,7 @@ namespace Game.EditorTools
             Set(view, "stageImage", stageImage);
             Set(view, "stageNameText", stageName);
             Set(view, "unavailableRoot", unavailable);
+            Set(view, "unavailableText", unavailableText);
             return view;
         }
         /// <summary>
@@ -255,7 +256,7 @@ namespace Game.EditorTools
                     restrictionPanel.GetComponent<RectTransform>(),
                     new Vector2(0.66f, 0.50f),
                     new Vector2(0.97f, 0.87f));
-                Text(
+                Text restrictionTitle = Text(
                     "RestrictionTitle",
                     restrictionPanel.transform,
                     "当前档位限制",
@@ -298,14 +299,14 @@ namespace Game.EditorTools
                     robotPanel.GetComponent<RectTransform>(),
                     new Vector2(0.03f, 0.06f),
                     new Vector2(0.82f, 0.26f));
-                Text(
+                Text robotTitle = Text(
                     "RobotTitle",
                     robotPanel.transform,
                     "选择一台机器人",
                     21,
                     TextAnchor.MiddleLeft,
                     new Vector2(0.02f, 0.75f),
-                    new Vector2(0.30f, 0.98f));
+                    new Vector2(0.97f, 0.98f));
                 List<UnityEngine.Object> robotSlots = new List<UnityEngine.Object>();
                 for (int index = 0; index < 4; index++)
                 {
@@ -409,6 +410,8 @@ namespace Game.EditorTools
                 BattlePreparationEditorUiFactory.SetObjects(mono, "robotSlots", robotSlots);
                 Set(mono, "restrictionRoot", restrictionScroll.Content);
                 Set(mono, "restrictionTemplate", restrictionTemplate);
+                Set(mono, "robotTitleText", robotTitle);
+                Set(mono, "restrictionTitleText", restrictionTitle);
                 Set(mono, "emptyRestrictionText", emptyRestriction);
                 Set(mono, "restrictionDetailRoot", restrictionDetail);
                 Set(mono, "restrictionDetailIcon", restrictionDetailIcon);

@@ -14,7 +14,7 @@ namespace Game.EditorTools
     {
         private const string PrefabPath =
             "Assets/Resources/TryGameBuildRes/gui/ui_game/win_battle_loot.prefab";
-        private const string Marker = "__BattleLootUi_v2_0i_5_ground_drop_area";
+        private const string Marker = "__BattleLootUi_v2_0i_6_accessible_grids";
         private const string MonoType = "Game.GUIMonoBattleLoot";
         private const string ItemViewType = "Game.BattleLootItemView";
         private const string ContainerCellType =
@@ -56,7 +56,7 @@ namespace Game.EditorTools
                     new Vector2(0.5f, 0.5f),
                     new Vector2(0.5f, 0.5f),
                     Vector2.zero,
-                    new Vector2(1050f, 650f));
+                    new Vector2(1490f, 884f));
 
                 Text title = BattlePreparationEditorUiFactory.AddTextChild(
                     "Title",
@@ -121,72 +121,29 @@ namespace Game.EditorTools
                     BattlePreparationEditorUiFactory.NewRect(
                         "PlayerEquipmentSlots",
                         panel.transform,
-                        new Vector2(0.02f, 0.27f),
-                        new Vector2(0.32f, 0.89f),
+                        new Vector2(0.02f, 0.385f),
+                        new Vector2(0.32f, 0.876f),
                         Vector2.zero,
                         Vector2.zero);
                 // 武器使用独立的左/右武器格，放在对应手部格的外侧，
                 // 不再作为扩展格堆叠到装备区底部。
-                int[] playerEquipmentPositionIds =
-                    { 9, 1, 2, 3, 4, 10, 11, 5, 6, 7, 8 };
-                Vector2[] playerEquipmentAnchors =
-                {
-                    new Vector2(0.50f, 0.86f),
-                    new Vector2(0.50f, 0.57f),
-                    new Vector2(0.50f, 0.28f),
-                    new Vector2(0.25f, 0.31f),
-                    new Vector2(0.75f, 0.31f),
-                    new Vector2(0.13f, 0.31f),
-                    new Vector2(0.87f, 0.31f),
-                    new Vector2(0.34f, 0.08f),
-                    new Vector2(0.66f, 0.08f),
-                    new Vector2(0.15f, 0.72f),
-                    new Vector2(0.85f, 0.72f),
-                };
-                string[] playerEquipmentLabels =
-                {
-                    "脑部", "头部", "上装", "左手", "右手",
-                    "左武器", "右武器", "左腿", "右腿", "背包", "胸挂",
-                };
+                var captions = new List<GUIMonoBattleLoot.Caption>();
                 BattleLootEquipmentSlotView[] playerEquipmentSlots =
-                    new BattleLootEquipmentSlotView[playerEquipmentPositionIds.Length];
-                for (int index = 0; index < playerEquipmentSlots.Length; index++)
-                {
-                    BattleLootEquipmentSlotView slot = CreateEquipmentSlot(
-                        playerEquipmentRootObject,
-                        $"Equipment_{playerEquipmentPositionIds[index]}",
-                        playerEquipmentPositionIds[index],
-                        playerEquipmentLabels[index]);
-                    BattlePreparationEditorUiFactory.Place(
-                        slot.GetComponent<RectTransform>(),
-                        playerEquipmentAnchors[index],
-                        new Vector2(0.5f, 0.5f),
-                        Vector2.zero,
-                        new Vector2(72f, 98f));
-                    playerEquipmentSlots[index] = slot;
-                }
+                    CreateEquipmentSlots(playerEquipmentRootObject, captions);
 
                 Text skillTitle = BattlePreparationEditorUiFactory.AddTextChild(
                     "SkillTitle",
                     panel.transform,
-                    "Brain 技能",
-                    15,
+                    "脑部技能",
+                    20,
                     TextAnchor.MiddleLeft,
                     new Color(0.76f, 0.88f, 0.96f, 1f),
                     6f);
                 BattlePreparationEditorUiFactory.SetRect(
-                    skillTitle.rectTransform,
-                    new Vector2(0.02f, 0.235f),
-                    new Vector2(0.32f, 0.265f),
-                    new Vector2(10f, 0f),
-                    new Vector2(-10f, 0f));
-                GameObject skillSlotRootObject = CreateItemGridRoot(
-                    panel.transform,
-                    "SkillSlots",
-                    new Vector2(0.02f, 0.145f),
-                    new Vector2(0.32f, 0.235f),
-                    3,
-                    52f);
+                    skillTitle.rectTransform, new Vector2(0.02f, 0.34f), new Vector2(0.32f, 0.38f),
+                    new Vector2(10f, 0f), new Vector2(-10f, 0f));
+                GameObject skillSlotRootObject = CreateSkillGrid(
+                    panel.transform, "SkillSlots", 0.245f, 0.34f);
                 BattleLootSkillSlotView skillSlotTemplate =
                     CreateSkillSlotTemplate(
                         skillSlotRootObject.transform,
@@ -197,23 +154,15 @@ namespace Game.EditorTools
                     "AvailableSkillTitle",
                     panel.transform,
                     "可用技能",
-                    13,
+                    20,
                     TextAnchor.MiddleLeft,
-                    new Color(0.60f, 0.76f, 0.86f, 1f),
+                    new Color(0.76f, 0.88f, 0.96f, 1f),
                     4f);
                 BattlePreparationEditorUiFactory.SetRect(
-                    availableSkillTitle.rectTransform,
-                    new Vector2(0.02f, 0.115f),
-                    new Vector2(0.32f, 0.145f),
-                    new Vector2(10f, 0f),
-                    new Vector2(-10f, 0f));
-                GameObject availableSkillRootObject = CreateItemGridRoot(
-                    panel.transform,
-                    "AvailableSkills",
-                    new Vector2(0.02f, 0.06f),
-                    new Vector2(0.32f, 0.115f),
-                    3,
-                    52f);
+                    availableSkillTitle.rectTransform, new Vector2(0.02f, 0.204f), new Vector2(0.32f, 0.242f),
+                    new Vector2(10f, 0f), new Vector2(-10f, 0f));
+                GameObject availableSkillRootObject = CreateSkillGrid(
+                    panel.transform, "AvailableSkills", 0.016f, 0.204f);
                 BattleLootSkillView availableSkillTemplate =
                     CreateSkillTemplate(
                         availableSkillRootObject.transform,
@@ -273,53 +222,13 @@ namespace Game.EditorTools
                     rightScroll.Content,
                     "RightEquipmentSection",
                     "装备",
-                    420f);
+                    490f);
                 RectTransform rightEquipmentRootObject =
                     BattlePreparationEditorUiFactory.NewRect(
-                        "RightEquipmentSlots",
-                        rightEquipmentSection,
-                        new Vector2(0.02f, 0.02f),
-                        new Vector2(0.98f, 0.90f),
-                        Vector2.zero,
-                        Vector2.zero);
-                int[] rightEquipmentPositionIds =
-                    { 9, 1, 2, 3, 4, 10, 11, 5, 6, 7, 8 };
-                Vector2[] rightEquipmentAnchors =
-                {
-                    new Vector2(0.50f, 0.86f),
-                    new Vector2(0.50f, 0.57f),
-                    new Vector2(0.50f, 0.28f),
-                    new Vector2(0.25f, 0.31f),
-                    new Vector2(0.75f, 0.31f),
-                    new Vector2(0.13f, 0.31f),
-                    new Vector2(0.87f, 0.31f),
-                    new Vector2(0.34f, 0.08f),
-                    new Vector2(0.66f, 0.08f),
-                    new Vector2(0.15f, 0.72f),
-                    new Vector2(0.85f, 0.72f),
-                };
-                string[] rightEquipmentLabels =
-                {
-                    "脑部", "头部", "上装", "左手", "右手",
-                    "左武器", "右武器", "左腿", "右腿", "背包", "胸挂",
-                };
+                        "RightEquipmentSlots", rightEquipmentSection, new Vector2(.02f, 0f), new Vector2(.98f, 1f),
+                        new Vector2(0f, 12f), new Vector2(0f, -42f));
                 BattleLootEquipmentSlotView[] rightEquipmentSlots =
-                    new BattleLootEquipmentSlotView[rightEquipmentPositionIds.Length];
-                for (int index = 0; index < rightEquipmentSlots.Length; index++)
-                {
-                    BattleLootEquipmentSlotView slot = CreateEquipmentSlot(
-                        rightEquipmentRootObject,
-                        $"Equipment_{rightEquipmentPositionIds[index]}",
-                        rightEquipmentPositionIds[index],
-                        rightEquipmentLabels[index]);
-                    BattlePreparationEditorUiFactory.Place(
-                        slot.GetComponent<RectTransform>(),
-                        rightEquipmentAnchors[index],
-                        new Vector2(0.5f, 0.5f),
-                        Vector2.zero,
-                        new Vector2(66f, 88f));
-                    rightEquipmentSlots[index] = slot;
-                }
+                    CreateEquipmentSlots(rightEquipmentRootObject, captions);
 
                 RectTransform rightBackpackSection = CreateRightSection(
                     rightScroll.Content,
@@ -329,12 +238,12 @@ namespace Game.EditorTools
                 RectTransform rightBackpackRootObject = CreateSectionGridRoot(
                     rightBackpackSection,
                     "RightBackpackItems",
-                    5,
-                    62f);
+                    4,
+                    92f);
                 BattleLootItemView rightBackpackTemplate = CreateItemTemplate(
                     rightBackpackRootObject,
                     "RightBackpackCellTemplate",
-                    new Vector2(62f, 62f));
+                    new Vector2(92f, 92f));
                 rightBackpackTemplate.gameObject.SetActive(false);
 
                 RectTransform rightChestRigSection = CreateRightSection(
@@ -345,12 +254,12 @@ namespace Game.EditorTools
                 RectTransform rightChestRigRootObject = CreateSectionGridRoot(
                     rightChestRigSection,
                     "RightChestRigItems",
-                    5,
-                    62f);
+                    4,
+                    92f);
                 BattleLootItemView rightChestRigTemplate = CreateItemTemplate(
                     rightChestRigRootObject,
                     "RightChestRigCellTemplate",
-                    new Vector2(62f, 62f));
+                    new Vector2(92f, 92f));
                 rightChestRigTemplate.gameObject.SetActive(false);
 
                 RectTransform rightInsuranceSection = CreateRightSection(
@@ -361,12 +270,12 @@ namespace Game.EditorTools
                 RectTransform rightInsuranceRootObject = CreateSectionGridRoot(
                     rightInsuranceSection,
                     "RightInsuranceBoxItems",
-                    5,
-                    62f);
+                    4,
+                    92f);
                 BattleLootItemView rightInsuranceTemplate = CreateItemTemplate(
                     rightInsuranceRootObject,
                     "RightInsuranceBoxCellTemplate",
-                    new Vector2(62f, 62f));
+                    new Vector2(92f, 92f));
                 rightInsuranceTemplate.gameObject.SetActive(false);
 
                 RectTransform mapItemsSection = CreateRightSection(
@@ -378,11 +287,11 @@ namespace Game.EditorTools
                     mapItemsSection,
                     "MapItems",
                     3,
-                    92f);
+                    122f);
                 BattleLootItemView itemTemplate = CreateItemTemplate(
                     itemRootObject,
                     "ItemTemplate",
-                    new Vector2(92f, 92f));
+                    new Vector2(122f, 122f));
                 itemTemplate.gameObject.SetActive(false);
 
                 // 搜刮窗口打开后由运行时根据来源切换这些段；默认关闭，
@@ -412,7 +321,7 @@ namespace Game.EditorTools
                     panel.transform,
                     "BackpackItems",
                     new Vector2(0.35f, 0.62f),
-                    new Vector2(0.65f, 0.89f));
+                    new Vector2(0.65f, 0.883f));
                 BattleLootRobotContainerCellView backpackCellTemplate =
                     CreateContainerCellTemplate(
                     backpackRootObject.transform,
@@ -437,7 +346,7 @@ namespace Game.EditorTools
                     panel.transform,
                     "ChestRigItems",
                     new Vector2(0.35f, 0.32f),
-                    new Vector2(0.65f, 0.59f));
+                    new Vector2(0.65f, 0.583f));
                 BattleLootRobotContainerCellView chestRigCellTemplate =
                     CreateContainerCellTemplate(
                     chestRigRootObject.transform,
@@ -461,8 +370,8 @@ namespace Game.EditorTools
                 GameObject insuranceRootObject = CreateContainerRoot(
                     panel.transform,
                     "InsuranceItems",
-                    new Vector2(0.35f, 0.06f),
-                    new Vector2(0.65f, 0.28f));
+                    new Vector2(0.35f, 0.025f),
+                    new Vector2(0.65f, 0.273f));
                 BattleLootRobotContainerCellView insuranceCellTemplate =
                     CreateContainerCellTemplate(
                     insuranceRootObject.transform,
@@ -513,6 +422,22 @@ namespace Game.EditorTools
                     unavailable.rectTransform,
                     20f);
                 unavailable.gameObject.SetActive(false);
+
+                var ui = (GUIMonoBattleLoot)mono;
+                ui.panel = panel.GetComponent<RectTransform>();
+                captions.Add(Caption(close.Text, "#UI_Common_Close"));
+                captions.Add(Caption(playerEquipmentTitle, "#UI_RobotDetail_Equipment"));
+                captions.Add(Caption(skillTitle, "#UI_BattleLoot_BrainSkills"));
+                captions.Add(Caption(availableSkillTitle, "#UI_BattleLoot_AvailableSkills"));
+                captions.Add(Caption(backpackTitle, "#UI_ItemLocation_Backpack"));
+                captions.Add(Caption(chestRigTitle, "#UI_ItemLocation_ChestRig"));
+                captions.Add(Caption(insuranceTitle, "#UI_ItemLocation_InsuranceBox"));
+                captions.Add(Caption(SectionTitle(rightEquipmentSection), "#UI_RobotDetail_Equipment"));
+                captions.Add(Caption(SectionTitle(rightBackpackSection), "#UI_ItemLocation_Backpack"));
+                captions.Add(Caption(SectionTitle(rightChestRigSection), "#UI_ItemLocation_ChestRig"));
+                captions.Add(Caption(SectionTitle(rightInsuranceSection), "#UI_ItemLocation_InsuranceBox"));
+                captions.Add(Caption(SectionTitle(mapItemsSection), "#UI_BattleLoot_Contents"));
+                ui.captions = captions.ToArray();
 
                 BattlePreparationEditorUiFactory.SetObject(mono, "titleText", title);
                 BattlePreparationEditorUiFactory.SetObject(mono, "ownerText", owner);
@@ -661,6 +586,48 @@ namespace Game.EditorTools
                 UnityEngine.Object.DestroyImmediate(root);
             }
         }
+        private static GUIMonoBattleLoot.Caption Caption(Text target, string key)
+        {
+            return new GUIMonoBattleLoot.Caption { target = target, languageKey = key };
+        }
+
+        private static Text SectionTitle(RectTransform section)
+        {
+            return section.Find("Title").GetComponent<Text>();
+        }
+
+        private static BattleLootEquipmentSlotView[] CreateEquipmentSlots(
+            RectTransform parent, List<GUIMonoBattleLoot.Caption> captions)
+        {
+            // 固定面板位置仅供预览，运行时优先用机器人实际槽位定义的名称。
+            var layout = new (int slot, string label, string key, float x, float y)[]
+            {
+                (9, "脑部", "#RobotPosition_Brain", .5f, .875f),
+                (1, "头部", "#RobotPosition_Head", .5f, .625f),
+                (2, "上身", "#RobotPosition_Body", .5f, .375f),
+                (3, "左手", "#RobotPosition_LeftHand", .3f, .375f),
+                (4, "右手", "#RobotPosition_RightHand", .7f, .375f),
+                (10, "左武器", "#RobotPosition_LeftWeapon", .1f, .375f),
+                (11, "右武器", "#RobotPosition_RightWeapon", .9f, .375f),
+                (5, "左腿", "#RobotPosition_LeftLeg", .36f, .125f),
+                (6, "右腿", "#RobotPosition_RightLeg", .64f, .125f),
+                (7, "背包", "#RobotPosition_Backpack", .1f, .75f),
+                (8, "胸挂", "#RobotPosition_ChestRig", .9f, .75f),
+            };
+            var slots = new BattleLootEquipmentSlotView[layout.Length];
+            for (int index = 0; index < slots.Length; index++)
+            {
+                var entry = layout[index];
+                var slot = CreateEquipmentSlot(parent, $"Equipment_{entry.slot}", entry.slot, entry.label);
+                BattlePreparationEditorUiFactory.Place(
+                    slot.GetComponent<RectTransform>(), new Vector2(entry.x, entry.y),
+                    new Vector2(.5f, .5f), Vector2.zero, new Vector2(76f, 96f));
+                captions.Add(Caption(slot.positionNameText, entry.key));
+                slots[index] = slot;
+            }
+            return slots;
+        }
+
         /// <summary>
         /// 创建容器根节点。
         /// </summary>
@@ -687,34 +654,12 @@ namespace Game.EditorTools
                 BattlePreparationEditorUiFactory.PanelLightColor,
                 null,
                 true);
-            BattlePreparationEditorUiFactory.AddTextChild(
-                "Title",
-                panel.transform,
-                name == "BackpackItems"
-                    ? "背包"
-                    : name == "ChestRigItems"
-                        ? "胸挂"
-                        : "保险箱",
-                16,
-                TextAnchor.MiddleLeft,
-                BattlePreparationEditorUiFactory.AccentColor,
-                4f);
-
-            BattlePreparationEditorUiFactory.ScrollParts scroll =
-                BattlePreparationEditorUiFactory.AddVerticalScroll(
-                    "CellsScroll",
-                    panel.transform,
-                    7f,
-                    new Vector4(8f, 8f, 8f, 8f),
-                    true,
-                    new Vector2(62f, 62f),
-                    5);
-            BattlePreparationEditorUiFactory.SetRect(
-                scroll.ScrollRect.GetComponent<RectTransform>(),
-                new Vector2(0.02f, 0.03f),
-                new Vector2(0.98f, 0.84f),
-                Vector2.zero,
-                Vector2.zero);
+            // 容器标题已在栏外，内部只保留可滚动格子。
+            var scroll = BattlePreparationEditorUiFactory.AddVerticalScroll(
+                "CellsScroll", panel.transform, 7f, new Vector4(8f, 8f, 8f, 8f),
+                true, new Vector2(74f, 74f), 5);
+            BattlePreparationEditorUiFactory.Stretch(scroll.ScrollRect.GetComponent<RectTransform>());
+            scroll.Content.GetComponent<GridLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
             return scroll.Content.gameObject;
         }
 
@@ -752,10 +697,8 @@ namespace Game.EditorTools
                 8f);
             BattlePreparationEditorUiFactory.SetRect(
                 label.rectTransform,
-                new Vector2(0.02f, 0.84f),
-                new Vector2(0.98f, 1f),
-                Vector2.zero,
-                Vector2.zero);
+                new Vector2(0.02f, 1f), new Vector2(0.98f, 1f),
+                new Vector2(4f, -40f), new Vector2(-4f, -2f));
             return sectionRect;
         }
         /// <summary>
@@ -774,16 +717,14 @@ namespace Game.EditorTools
             RectTransform rect = root.GetComponent<RectTransform>();
             BattlePreparationEditorUiFactory.SetRect(
                 rect,
-                new Vector2(0.02f, 0.04f),
-                new Vector2(0.98f, 0.83f),
-                Vector2.zero,
-                Vector2.zero);
+                new Vector2(0.02f, 0f), new Vector2(0.98f, 1f),
+                new Vector2(0f, 12f), new Vector2(0f, -42f));
             GridLayoutGroup grid = root.AddComponent<GridLayoutGroup>();
             grid.cellSize = new Vector2(cellSize, cellSize);
             grid.spacing = new Vector2(7f, 7f);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = Mathf.Max(1, columnCount);
-            grid.childAlignment = TextAnchor.UpperLeft;
+            grid.childAlignment = TextAnchor.UpperCenter;
             return rect;
         }
         /// <summary>
@@ -830,6 +771,7 @@ namespace Game.EditorTools
             dropHighlight.raycastTarget = false;
             highlightObject.SetActive(false);
 
+            AddCaptionBackground(slot.transform, .72f, 1f);
             Text positionName = BattlePreparationEditorUiFactory.AddTextChild(
                 "PositionName",
                 slot.transform,
@@ -840,10 +782,11 @@ namespace Game.EditorTools
                 2f);
             BattlePreparationEditorUiFactory.SetRect(
                 positionName.rectTransform,
-                new Vector2(0f, 0.80f),
-                new Vector2(1f, 1f),
-                Vector2.zero,
-                Vector2.zero);
+                new Vector2(0f, 0.72f), new Vector2(1f, 1f),
+                new Vector2(1f, 0f), new Vector2(-1f, -1f));
+            FitCaption(positionName, 10, 15);
+            BattlePreparationEditorUiFactory.SetRect(icon.rectTransform, Vector2.zero, new Vector2(1f, .72f),
+                new Vector2(4f, 3f), new Vector2(-4f, 0f));
 
             Text cell = BattlePreparationEditorUiFactory.AddTextChild(
                 "Cell",
@@ -868,41 +811,49 @@ namespace Game.EditorTools
                 dropHighlight);
             return view;
         }
-        /// <summary>
-        /// 创建物品网格根节点。
-        /// </summary>
-
-        private static GameObject CreateItemGridRoot(
-            Transform parent,
-            string name,
-            Vector2 anchorMin,
-            Vector2 anchorMax,
-            int columnCount,
-            float cellSize)
+        private static GameObject CreateSkillGrid(
+            Transform parent, string name, float bottom, float top)
         {
-            GameObject root = BattlePreparationEditorUiFactory.NewUiObject(name, parent);
+            var scroll = BattlePreparationEditorUiFactory.AddVerticalScroll(
+                name, parent, 6f, new Vector4(4f, 4f, 4f, 4f), true, new Vector2(66f, 66f), 6);
+            scroll.ScrollRect.GetComponent<Image>().color = BattlePreparationEditorUiFactory.PanelLightColor;
             BattlePreparationEditorUiFactory.SetRect(
-                root.GetComponent<RectTransform>(),
-                anchorMin,
-                anchorMax,
-                new Vector2(8f, 8f),
-                new Vector2(-8f, -8f));
-            BattlePreparationEditorUiFactory.AddImage(
-                root,
-                new Color(0.01f, 0.02f, 0.04f, 0.7f),
-                null,
-                false);
-            GridLayoutGroup grid = root.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(cellSize, cellSize);
-            grid.spacing = new Vector2(7f, 7f);
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = Mathf.Max(1, columnCount);
-            grid.childAlignment = TextAnchor.UpperLeft;
-            return root;
+                scroll.ScrollRect.GetComponent<RectTransform>(),
+                new Vector2(.02f, bottom), new Vector2(.32f, top), Vector2.zero, Vector2.zero);
+            scroll.Content.GetComponent<GridLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+            return scroll.Content.gameObject;
         }
-        /// <summary>
-        /// 创建容器格子模板。
-        /// </summary>
+
+        private static void AddCaptionBackground(Transform root, float bottom, float top)
+        {
+            RectTransform rect = BattlePreparationEditorUiFactory.NewRect(
+                "CaptionBar", root, new Vector2(0f, bottom), new Vector2(1f, top), Vector2.zero, Vector2.zero);
+            var image = BattlePreparationEditorUiFactory.AddImage(
+                rect.gameObject, new Color(.035f, .075f, .12f, .93f), null, false);
+            image.raycastTarget = false;
+        }
+
+        private static void FitCaption(Text value, int min, int max)
+        {
+            value.supportRichText = false;
+            value.alignment = TextAnchor.MiddleCenter;
+            value.resizeTextForBestFit = true;
+            value.resizeTextMinSize = min;
+            value.resizeTextMaxSize = max;
+            value.fontSize = max;
+            var shadow = value.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(.015f, .03f, .06f, 1f);
+            shadow.effectDistance = new Vector2(1f, -1f);
+        }
+
+        private static void LayoutSkill(Image icon, Text name)
+        {
+            BattlePreparationEditorUiFactory.SetRect(icon.rectTransform,
+                new Vector2(0f, .35f), Vector2.one, new Vector2(6f, 0f), new Vector2(-6f, -2f));
+            BattlePreparationEditorUiFactory.SetRect(name.rectTransform,
+                Vector2.zero, new Vector2(1f, .35f), new Vector2(1f, 1f), new Vector2(-1f, 0f));
+            FitCaption(name, 8, 12);
+        }
 
         private static BattleLootRobotContainerCellView CreateContainerCellTemplate(
             Transform parent,
@@ -942,7 +893,7 @@ namespace Game.EditorTools
                 0f);
             Image mask = BattlePreparationEditorUiFactory.AddImage(
                 maskObject,
-                new Color(0.015f, 0.02f, 0.03f, 0.88f),
+                new Color(0.035f, 0.065f, 0.095f, 1f),
                 null,
                 false);
 
@@ -1006,15 +957,16 @@ namespace Game.EditorTools
             BattlePreparationEditorUiFactory.Stretch(maskObject.GetComponent<RectTransform>(), 0f);
             Image mask = BattlePreparationEditorUiFactory.AddImage(
                 maskObject,
-                new Color(0.015f, 0.02f, 0.03f, 0.88f),
+                new Color(0.035f, 0.065f, 0.095f, 1f),
                 null,
                 false);
 
+            AddCaptionBackground(item.transform, 0f, .45f);
             GameObject progressObject = BattlePreparationEditorUiFactory.NewUiObject("Progress", item.transform);
             BattlePreparationEditorUiFactory.SetRect(
                 progressObject.GetComponent<RectTransform>(),
-                new Vector2(0.08f, 0.08f),
-                new Vector2(0.92f, 0.18f),
+                new Vector2(0.08f, 0.3f),
+                new Vector2(0.92f, 0.4f),
                 Vector2.zero,
                 Vector2.zero);
             Image progress = BattlePreparationEditorUiFactory.AddImage(
@@ -1052,6 +1004,14 @@ namespace Game.EditorTools
                 TextAnchor.LowerLeft,
                 Color.white,
                 4f);
+            BattlePreparationEditorUiFactory.SetRect(icon.rectTransform,
+                new Vector2(.08f, .43f), new Vector2(.92f, .96f), Vector2.zero, Vector2.zero);
+            BattlePreparationEditorUiFactory.SetRect(state.rectTransform,
+                Vector2.zero, new Vector2(1f, .19f), new Vector2(1f, 1f), new Vector2(-1f, 0f));
+            BattlePreparationEditorUiFactory.SetRect(nameText.rectTransform,
+                new Vector2(0f, .19f), new Vector2(1f, .45f), new Vector2(1f, 0f), new Vector2(-1f, 0f));
+            FitCaption(state, 10, 14);
+            FitCaption(nameText, 9, 14);
             BattleLootItemView view = (BattleLootItemView)
                 BattlePreparationEditorUiFactory.AddRuntimeComponent(item, ItemViewType);
             view.EditorConfigure(background, icon, mask, progress, nameText, state, cell);
@@ -1123,6 +1083,7 @@ namespace Game.EditorTools
                     BattlePreparationEditorUiFactory.AddRuntimeComponent(
                         slot,
                         LootSkillSlotType);
+            LayoutSkill(icon, nameText);
             view.EditorConfigure(1, background, icon, highlight, slotText, nameText);
             return view;
         }
@@ -1171,6 +1132,7 @@ namespace Game.EditorTools
                     BattlePreparationEditorUiFactory.AddRuntimeComponent(
                         skill,
                         LootSkillViewType);
+            LayoutSkill(icon, nameText);
             view.EditorConfigure(background, icon, nameText);
             return view;
         }

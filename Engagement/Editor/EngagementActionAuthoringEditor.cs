@@ -155,7 +155,7 @@ namespace TryGame.Engagement.Editor
                             InitCloseResponse(responses.GetArrayElementAtIndex(j), j, defense || reload);
                     });
             }
-            serializedObject.ApplyModifiedProperties();
+            if (serializedObject.ApplyModifiedProperties()) EngagementActionSet.ClearTemplates();
 
             var authoring = (EngagementActionAuthoring)target;
             if (!authoring.TryValidate(out string error, out string warning))
@@ -287,7 +287,7 @@ namespace TryGame.Engagement.Editor
             bool hasNormal = action != Kind.Preempt || kind == Kind.WeakMelee;
             Optional(response, "normalHalfWidthMs", "普通半宽 (ms)", action != Kind.Heavy && hasNormal);
             Optional(response, "perfectHalfWidthMs", "完美半宽 (ms)", action != Kind.Heavy);
-            Optional(response, "preemptExtraDamage", "完美抢攻额外伤害", action == Kind.Preempt);
+            Optional(response, "preemptExtraDamageKey", "完美抢攻额外伤害键（我方技能）", action == Kind.Preempt);
             Items(response.FindPropertyRelative("steps"), "步骤",
                 (s, i) => $"同时满足 {s.FindPropertyRelative("inputs").arraySize} 项",
                 (s, i) => DrawStep(s, i, ranged ? CloseButtons : Buttons));
@@ -342,7 +342,7 @@ namespace TryGame.Engagement.Editor
                 bool chargedDamage = charged && (key == "normal" || (action == Kind.QuickShot && key == "perfect"));
                 string damageLabel = charged && action == Kind.ChargedShot && key == "normal" ? "满蓄后自身最低承伤" :
                     charged && action == Kind.QuickShot && key == "perfect" ? "削弱后自身承伤" : "自身受到伤害";
-                Optional(effect, "selfDamage", damageLabel, incoming || chargedDamage);
+                Optional(effect, "selfDamageKey", damageLabel + "键（敌方技能）", incoming || chargedDamage);
                 Optional(effect, "selfApLoss", "自身受击削减 AP", incoming && !retreat);
                 Optional(effect, "selfApPenalty", retreat ? "第二次失误扣 AP" : "自身失误扣 AP",
                     retreat ? key == "failure" : incoming);
@@ -350,13 +350,13 @@ namespace TryGame.Engagement.Editor
                 {
                     bool hit = (key == "normal" || key == "perfect") &&
                         owner.FindPropertyRelative("action").intValue == (int)Kind.ChargedShot;
-                    Optional(effect, "enemyDamage", "满蓄时对方受到伤害", hit);
+                    Optional(effect, "enemyDamageKey", "满蓄附伤键（我方技能）", hit);
                     Optional(effect, "enemyApLoss", "满蓄时对方削减 AP", hit);
                 }
                 else
                 {
                     bool hit = (!ranged && kind != Kind.DuelShot && !evade) || (shot && (key == "normal" || key == "perfect"));
-                    Optional(effect, "enemyDamage", "对方受到伤害", hit);
+                    Optional(effect, "enemyDamageKey", "对方受到伤害键（我方技能）", hit);
                     Optional(effect, "enemyApLoss", "对方受击削减 AP", hit);
                 }
                 Optional(effect, "riskGain", "反制增加 (百分点)",

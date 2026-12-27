@@ -187,7 +187,7 @@ namespace Game.EditorTools
                     34,
                     TextAnchor.MiddleLeft,
                     new Vector2(0f, 0f),
-                    new Vector2(0.34f, 1f),
+                    new Vector2(0.30f, 1f),
                     new Vector2(24f, 0f),
                     Vector2.zero);
                 Text gold = CreateText(
@@ -196,11 +196,13 @@ namespace Game.EditorTools
                     "0",
                     26,
                     TextAnchor.MiddleRight,
-                    new Vector2(0.58f, 0f),
-                    new Vector2(0.72f, 1f),
+                    new Vector2(0.30f, 0f),
+                    new Vector2(1f, 1f),
                     Vector2.zero,
-                    new Vector2(-12f, 0f),
+                    new Vector2(-456f, 0f),
                     new Color(1f, 0.82f, 0.26f, 1f));
+                FitText(gold, 12);
+                FitText(title, 16);
 
                 BattlePreparationEditorUiFactory.ButtonParts settings =
                     BattlePreparationEditorUiFactory.AddButton(
@@ -211,9 +213,9 @@ namespace Game.EditorTools
                         22);
                 BattlePreparationEditorUiFactory.Place(
                     settings.Rect,
-                    new Vector2(0.83f, 0.5f),
+                    new Vector2(1f, 0.5f),
                     new Vector2(0.5f, 0.5f),
-                    Vector2.zero,
+                    new Vector2(-73f, 0f),
                     new Vector2(118f, 48f));
 
                 BattlePreparationEditorUiFactory.ButtonParts returnHome =
@@ -225,9 +227,9 @@ namespace Game.EditorTools
                         22);
                 BattlePreparationEditorUiFactory.Place(
                     returnHome.Rect,
-                    new Vector2(0.94f, 0.5f),
+                    new Vector2(1f, 0.5f),
                     new Vector2(0.5f, 0.5f),
-                    Vector2.zero,
+                    new Vector2(-222f, 0f),
                     new Vector2(156f, 48f));
 
                 BattlePreparationEditorUiFactory.ButtonParts battle =
@@ -239,9 +241,9 @@ namespace Game.EditorTools
                         22);
                 BattlePreparationEditorUiFactory.Place(
                     battle.Rect,
-                    new Vector2(0.735f, 0.5f),
+                    new Vector2(1f, 0.5f),
                     new Vector2(0.5f, 0.5f),
-                    Vector2.zero,
+                    new Vector2(-377f, 0f),
                     new Vector2(130f, 48f));
 
                 BattlePreparationEditorUiFactory.ButtonParts workbench =
@@ -271,6 +273,7 @@ namespace Game.EditorTools
 
                 BattlePreparationEditorUiFactory.SetObject(mono, "titleText", title);
                 BattlePreparationEditorUiFactory.SetObject(mono, "goldText", gold);
+                BattlePreparationEditorUiFactory.SetObject(mono, "settingsButtonText", settings.Text);
                 BattlePreparationEditorUiFactory.SetObject(
                     mono,
                     "settingsButton",
@@ -322,6 +325,38 @@ namespace Game.EditorTools
                 }
             }
         }
+        // 底板跟随机位投影，三行总高 104。倒计时隐藏时布局自动收回最后一行。
+        private static RectTransform CreateRosterCaption(
+            Transform parent, float top, float inset = 0.01f, float offset = 0f)
+        {
+            Image backing = CreateImage(
+                "RosterCaption", parent, null, new Color(0.025f, 0.045f, 0.075f, 0.88f), false,
+                new Vector2(inset, top), new Vector2(1f - inset, top), Vector2.zero, Vector2.zero);
+            backing.rectTransform.pivot = new Vector2(0.5f, 1f);
+            backing.rectTransform.anchoredPosition = Vector2.up * offset;
+            var group = backing.gameObject.AddComponent<VerticalLayoutGroup>();
+            group.padding = new RectOffset(4, 4, 3, 3);
+            group.childAlignment = TextAnchor.MiddleCenter;
+            group.childControlWidth = true;
+            group.childForceExpandWidth = true;
+            group.childControlHeight = false;
+            group.childForceExpandHeight = false;
+            var size = backing.gameObject.AddComponent<ContentSizeFitter>();
+            size.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            return backing.rectTransform;
+        }
+
+        private static Text CreateRosterLine(
+            Transform parent, string name, string value, int fontSize, float height, Color? color = null)
+        {
+            Text label = CreateText(name, parent, value, fontSize, TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, color);
+            label.rectTransform.sizeDelta = new Vector2(0f, height);
+            label.supportRichText = false;
+            FitText(label, 11);
+            return label;
+        }
+
         /// <summary>
         /// 构建编队槽位。
         /// </summary>
@@ -357,17 +392,9 @@ namespace Game.EditorTools
                 new Vector2(0.72f, 0.79f),
                 Vector2.zero,
                 Vector2.zero);
-            Text price = CreateText(
-                "UnlockPrice",
-                lockedRoot.transform,
-                "0",
-                15,
-                TextAnchor.MiddleCenter,
-                new Vector2(0.12f, 0.10f),
-                new Vector2(0.88f, 0.33f),
-                Vector2.zero,
-                Vector2.zero,
-                new Color(1f, 0.78f, 0.22f, 1f));
+            Transform pricePanel = CreateRosterCaption(lockedRoot.transform, 0.30f, 0.12f);
+            Text price = CreateRosterLine(
+                pricePanel, "UnlockPrice", "0", 22, 32f, new Color(1f, 0.82f, 0.34f));
 
             GameObject emptyRoot = CreateStateRoot("Empty", slot.transform);
             Image emptyImage = CreateImage(
@@ -380,16 +407,8 @@ namespace Game.EditorTools
                 new Vector2(0.70f, 0.78f),
                 Vector2.zero,
                 Vector2.zero);
-            Text emptyText = CreateText(
-                "EmptyText",
-                emptyRoot.transform,
-                "生产机器人",
-                13,
-                TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.10f),
-                new Vector2(0.92f, 0.34f),
-                Vector2.zero,
-                Vector2.zero);
+            Transform emptyPanel = CreateRosterCaption(emptyRoot.transform, 0.32f);
+            Text emptyText = CreateRosterLine(emptyPanel, "EmptyText", "生产机器人", 20, 44f);
 
             GameObject occupiedRoot = CreateStateRoot("Occupied", slot.transform);
             Image robotImage = CreateImage(
@@ -398,41 +417,15 @@ namespace Game.EditorTools
                 robotSprite,
                 Color.white,
                 true,
-                new Vector2(0.15f, 0.22f),
+                new Vector2(0.15f, 0f),
                 new Vector2(0.85f, 0.92f),
-                Vector2.zero,
+                new Vector2(0f, 110f),
                 Vector2.zero);
-            Text name = CreateText(
-                "RobotName",
-                occupiedRoot.transform,
-                string.Empty,
-                14,
-                TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.10f),
-                new Vector2(0.68f, 0.24f),
-                Vector2.zero,
-                Vector2.zero);
-            Text state = CreateText(
-                "RobotState",
-                occupiedRoot.transform,
-                string.Empty,
-                12,
-                TextAnchor.MiddleRight,
-                new Vector2(0.66f, 0.10f),
-                new Vector2(0.94f, 0.24f),
-                Vector2.zero,
-                Vector2.zero);
-            Text repairCountdown = CreateText(
-                "RepairCountdown",
-                occupiedRoot.transform,
-                string.Empty,
-                11,
-                TextAnchor.MiddleRight,
-                new Vector2(0.48f, 0.02f),
-                new Vector2(0.94f, 0.13f),
-                Vector2.zero,
-                Vector2.zero,
-                new Color(1f, 0.72f, 0.28f, 1f));
+            Transform robotPanel = CreateRosterCaption(occupiedRoot.transform, 0f, offset: 104f);
+            Text name = CreateRosterLine(robotPanel, "RobotName", string.Empty, 20, 50f);
+            Text state = CreateRosterLine(robotPanel, "RobotState", string.Empty, 18, 24f);
+            Text repairCountdown = CreateRosterLine(
+                robotPanel, "RepairCountdown", string.Empty, 18, 24f, new Color(1f, 0.79f, 0.39f));
 
             GameObject destroyObject = BattlePreparationEditorUiFactory.NewUiObject(
                 "DestroyButton",
@@ -595,6 +588,7 @@ namespace Game.EditorTools
                     mono,
                     "closeButton",
                     close.Button);
+                BattlePreparationEditorUiFactory.SetObject(mono, "closeButtonText", close.Text);
                 BattlePreparationEditorUiFactory.SetObject(mono, "cardRoot", cardRoot);
                 BattlePreparationEditorUiFactory.SetObjects(
                     mono,
@@ -1289,7 +1283,7 @@ namespace Game.EditorTools
         {
             GameObject root = CreateWindowRoot(
                 "win_battle_robot_detail",
-                BattlePreparationEditorUiFactory.OverlayColor,
+                new Color(0.025f, 0.045f, 0.075f, 0.99f),
                 true);
             try
             {
@@ -1325,33 +1319,43 @@ namespace Game.EditorTools
                 Image robotImage = CreateImage(
                     "RobotImage", left.transform, SpriteAt(sprites, 4004),
                     Color.white, true,
-                    new Vector2(0.34f, 0.75f), new Vector2(0.66f, 0.96f),
+                    new Vector2(0.34f, 0.82f), new Vector2(0.66f, 0.99f),
                     Vector2.zero, Vector2.zero);
                 Text robotName = CreateText(
                     "RobotName", left.transform, string.Empty, 27,
                     TextAnchor.MiddleLeft,
-                    new Vector2(0.04f, 0.68f), new Vector2(0.72f, 0.75f),
+                    new Vector2(0.04f, 0.76f), new Vector2(0.70f, 0.82f),
                     Vector2.zero, Vector2.zero);
+                robotName.supportRichText = false;
+                FitText(robotName, 16);
                 Text robotState = CreateText(
                     "RobotState", left.transform, string.Empty, 21,
                     TextAnchor.MiddleRight,
-                    new Vector2(0.72f, 0.68f), new Vector2(0.96f, 0.75f),
+                    new Vector2(0.71f, 0.76f), new Vector2(0.96f, 0.82f),
                     Vector2.zero, Vector2.zero);
+                FitText(robotState, 13);
                 Text attributesTitle = CreateText(
                     "AttributesTitle", left.transform, "Attributes", 22,
                     TextAnchor.MiddleLeft,
-                    new Vector2(0.04f, 0.61f), new Vector2(0.29f, 0.68f),
+                    new Vector2(0.04f, 0.72f), new Vector2(0.96f, 0.76f),
                     Vector2.zero, Vector2.zero,
                     BattlePreparationEditorUiFactory.AccentColor);
                 Text attributes = CreateText(
                     "Attributes", left.transform, string.Empty, 17,
                     TextAnchor.UpperLeft,
-                    new Vector2(0.27f, 0.58f), new Vector2(0.96f, 0.68f),
+                    new Vector2(0.04f, 0.58f), new Vector2(0.49f, 0.72f),
                     Vector2.zero, Vector2.zero);
+                Text remainingAttributes = CreateText(
+                    "RemainingAttributes", left.transform, string.Empty, 17,
+                    TextAnchor.UpperLeft,
+                    new Vector2(0.51f, 0.58f), new Vector2(0.96f, 0.72f),
+                    Vector2.zero, Vector2.zero);
+                FitText(attributes, 12);
+                FitText(remainingAttributes, 12);
                 Text equipmentTitle = CreateText(
                     "EquipmentTitle", left.transform, "Equipment", 22,
                     TextAnchor.MiddleLeft,
-                    new Vector2(0.04f, 0.525f), new Vector2(0.34f, 0.585f),
+                    new Vector2(0.04f, 0.535f), new Vector2(0.96f, 0.58f),
                     Vector2.zero, Vector2.zero,
                     BattlePreparationEditorUiFactory.AccentColor);
 
@@ -1553,6 +1557,7 @@ namespace Game.EditorTools
                 BattlePreparationEditorUiFactory.SetObject(
                     mono, "attributesTitleText", attributesTitle);
                 BattlePreparationEditorUiFactory.SetObject(mono, "attributesText", attributes);
+                BattlePreparationEditorUiFactory.SetObject(mono, "remainingAttributesText", remainingAttributes);
                 BattlePreparationEditorUiFactory.SetObject(
                     mono, "equipmentTitleText", equipmentTitle);
                 BattlePreparationEditorUiFactory.SetObjects(
@@ -1636,6 +1641,7 @@ namespace Game.EditorTools
                 Vector2.zero,
                 Vector2.zero,
                 BattlePreparationEditorUiFactory.SubtleTextColor);
+            FitText(positionName, 10);
             Component itemCell = BuildItemCell(
                 "ItemCell",
                 root.transform,
@@ -3650,6 +3656,13 @@ namespace Game.EditorTools
             layout.preferredHeight = preferredHeight;
             return text;
         }
+        private static void FitText(Text label, int minimum)
+        {
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = minimum;
+            label.resizeTextMaxSize = label.fontSize;
+        }
+
         /// <summary>
         /// 创建文本。
         /// </summary>
